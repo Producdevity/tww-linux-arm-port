@@ -1,0 +1,33 @@
+{
+  "version": 4,
+  "name": "windwaker.zip",
+  "items": [
+    "The Wind Waker.sh",
+    "windwaker"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "The Legend of Zelda: The Wind Waker",
+    "porter": [
+      "Producdevity"
+    ],
+    "desc": "A native port of The Legend of Zelda: The Wind Waker, built from its decompilation with SwitchWaker's native build changes and Starlet.",
+    "desc_md": null,
+    "inst": "Copy your own disc image of The Wind Waker (USA, GZLE01, revision 0) as .iso, .gcm, .rvz or .wia to the windwaker/gamefiles folder, next to The Wind Waker launcher in your ports folder. The first launch prepares the game files on the device, which takes a few minutes and about 1.2 GB of free space.",
+    "inst_md": null,
+    "genres": [
+      "adventure"
+    ],
+    "image": null,
+    "rtr": false,
+    "exp": true,
+    "runtime": [],
+    "store": [],
+    "availability": "paid",
+    "reqs": [],
+    "arch": [
+      "aarch64"
+    ],
+    "min_glibc": "2.30"
+  }
+}

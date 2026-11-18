@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<gameList>
+  <game>
+    <path>./The Wind Waker.sh</path>
+    <name>The Legend of Zelda: The Wind Waker</name>
+    <image>./windwaker/cover.jpg</image>
+    <desc>Link sets sail across the Great Sea to rescue his sister. A native port built from the game's decompilation; it needs your own copy of the game.</desc>
+    <releasedate>20030324T000000</releasedate>
+    <developer>Nintendo EAD</developer>
+    <publisher>Nintendo</publisher>
+    <genre>Adventure</genre>
+  </game>
+</gameList>
