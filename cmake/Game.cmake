@@ -73,4 +73,4 @@ file(GLOB tww_port_hooks CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/src/game/*.cpp")
 target_include_directories(tww_game PRIVATE "${CMAKE_SOURCE_DIR}/src")
 target_link_libraries(tww_game PUBLIC starlet::os)
 target_sources(tww_game PRIVATE ${tww_switchwaker_hooks} ${tww_port_hooks}
-  "${TWW_SWITCHWAKER}/src/helpers/offset_ptr.cpp")
+  "${TWW_SWITCHWAKER}/src/helpers/offset_ptr.cpp" "${CMAKE_SOURCE_DIR}/src/compat/sdk_layout_game.cpp")

@@ -15,7 +15,7 @@ struct Registration {
     unsigned long bytes;
 };
 // Guest code calls this; a fixed table keeps the game heap out of it.
-Registration registered[1024];
+Registration registered[4096];
 std::size_t count = 0;
 u32 epoch = ~0u;
 }
@@ -23,14 +23,21 @@ u32 epoch = ~0u;
 extern "C" void tww_gx_host_array(const void* base, unsigned long bytes) {
     if (!base || !bytes) return;
     const u32 now = VIGetRetraceCount();
-    if (now != epoch) {
+    constexpr std::size_t capacity = sizeof registered / sizeof registered[0];
+    if (now != epoch || count == capacity) {
         for (std::size_t i = 0; i < count; ++i) starlet_gx_release_array(registered[i].base);
         count = 0;
         epoch = now;
     }
-    for (std::size_t i = 0; i < count; ++i)
-        if (registered[i].base == base && registered[i].bytes >= bytes) return;
-    if (count < sizeof registered / sizeof registered[0]) registered[count++] = {base, bytes};
+    for (std::size_t i = 0; i < count; ++i) {
+        if (registered[i].base != base) continue;
+        if (registered[i].bytes >= bytes) return;
+        starlet_gx_release_array(base);
+        registered[i].bytes = bytes;
+        starlet_gx_host_order_array(base, bytes);
+        return;
+    }
+    registered[count++] = {base, bytes};
     starlet_gx_host_order_array(base, bytes);
 }
 

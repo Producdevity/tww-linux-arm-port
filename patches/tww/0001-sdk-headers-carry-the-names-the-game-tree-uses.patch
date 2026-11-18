@@ -81,7 +81,7 @@ index 313a2dc..a544749 100644
      return __GDCurrentDL->ptr - __GDCurrentDL->start;
  }
 diff --git a/include/dolphin/gx/GXStruct.h b/include/dolphin/gx/GXStruct.h
-index 49d955c..7a66b9b 100644
+index 49d955c..4ba36ad 100644
 --- a/include/dolphin/gx/GXStruct.h
 +++ b/include/dolphin/gx/GXStruct.h
 @@ -29,7 +29,11 @@ typedef struct _GXRenderModeObj {
@@ -96,7 +96,7 @@ index 49d955c..7a66b9b 100644
      /* 0x1A */ u8 sample_pattern[12][2];
      /* 0x32 */ u8 vfilter[7];
  } GXRenderModeObj;
-@@ -74,7 +78,11 @@ typedef struct _GXLightObj {
+@@ -74,9 +78,19 @@ typedef struct _GXLightObj {
  } GXLightObj;
  
  typedef struct _GXFogAdjTable {
@@ -107,7 +107,23 @@ index 49d955c..7a66b9b 100644
 +#endif
  } GXFogAdjTable;
  
++#if TARGET_PC
++/* Opaque, as the SDK declares it: Starlet's GX FIFO keeps its own private layout in it. */
++typedef struct _GXFifoObj {
++    u8 pad[128];
++} GXFifoObj;
++#else
  typedef struct _GXFifoObj {
+     /* 0x00 */ void* base;
+     /* 0x04 */ void* end;
+@@ -91,6 +105,7 @@ typedef struct _GXFifoObj {
+     /* 0x22 */ u8 gp_fifo_ready;
+     /* 0x23 */ u8 field_0x23[93];
+ } GXFifoObj;  // Size: 0x80
++#endif
+ 
+ typedef struct _GXTexRegion {
+     u32 unk0;      // _00
 diff --git a/include/dolphin/gx/GXTexture.h b/include/dolphin/gx/GXTexture.h
 index 1cce777..2497f6f 100644
 --- a/include/dolphin/gx/GXTexture.h

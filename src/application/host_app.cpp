@@ -5,6 +5,7 @@
 #include "game/game_heap.hpp"
 #include "platform/assets.hpp"
 #include "platform/memory.hpp"
+#include "platform/sdk_layout.hpp"
 
 #include "starlet/ai/ai.hpp"
 #include "starlet/card/card.hpp"
@@ -207,6 +208,8 @@ private:
     unsigned long swaps_ = 0;
 };
 
+std::atomic<unsigned long> presented_frames{0};
+
 Captures& shared_captures() {
     static Captures captures;
     return captures;
@@ -273,13 +276,18 @@ public:
             state.trigger_left = pad.trigger_left;
             state.trigger_right = pad.trigger_right;
         }
-        const Uint32 now = SDL_GetTicks() - start_;
+        // TWW_PRESS_FRAMES: script times count presented frames (game time at 30 fps) instead of
+        // wall time, so a script lands on the same screens however fast the host renders.
+        static const bool frame_clock = std::getenv("TWW_PRESS_FRAMES") != nullptr;
+        const Uint32 now = frame_clock ? Uint32(presented_frames.load() * 1000 / 30) : SDL_GetTicks() - start_;
         static const bool trace = std::getenv("TWW_PAD_TRACE") != nullptr;
         if (trace && now / 10000 != heartbeat_) {
             heartbeat_ = now / 10000;
             std::printf("controller: %u ms sampled\n", now);
             std::fflush(stdout);
         }
+        // A scripted run keeps a controller in port 1 between presses, as a player's stays connected.
+        if (!script_.empty()) state.connected = true;
         for (Press& press : script_) {
             if (press.shot) {
                 if (now >= press.at && !press.fired) {
@@ -448,7 +456,6 @@ private:
 
 // Development: TWW_PERF prints, every 10 s (TWW_PERF=N: every N s), the presented frame rate and the CPU time per presented
 // frame of each thread that used more than 1 ms per frame (from /proc/self/task), with the process RSS.
-std::atomic<unsigned long> presented_frames{0};
 class PerfStats {
 public:
     void sample() {
@@ -656,6 +663,7 @@ int run_checked(int argc, char** argv, int (*guest_main)()) {
     const std::string saves = argument(argc, argv, 2, "saves");
     const std::string shadercache = argument(argc, argv, 3, "shadercache");
     // The arena goes first, before the GPU driver and SDL map anything low.
+    tww::platform::check_sdk_layout();
     tww::platform::initialize_memory();
     Display display;
     // The frontend's SIGTERM: card writes in progress finish, then the process exits within 1 s.
