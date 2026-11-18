@@ -32,6 +32,12 @@ The game draws through Starlet, the GameCube and Wii compatibility layer in `thi
 (or `TWW_STARLET_DIR`), and `windwaker-setup` and the disc services use its disc module. Starlet is
 licensed under the GNU General Public License, version 3.
 
+## sbc-port-overlay
+
+The settings menu and performance overlay come from https://github.com/Producdevity/sbc-port-overlay
+in `third_party/sbc-port-overlay`, under the MIT license. The PortMaster package ships its notice as
+`licenses/LICENSE.sbc-port-overlay.txt`.
+
 ## Zstandard
 
 `windwaker-setup` links Starlet's disc module, which links the Zstandard decompressor

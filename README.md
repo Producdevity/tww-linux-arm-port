@@ -16,6 +16,7 @@ code keeps in `main.dol` and its modules are read from the extracted disc at sta
 - `third_party/tww`: the decompilation the game tree comes from, pinned; the build reads its
   configuration and resource index headers.
 - `third_party/starlet`: Starlet, pinned.
+- `third_party/sbc-port-overlay`: the settings menu and performance overlay, pinned.
 - `patches/tww`: the patch series applied to a generated copy of the game tree by
   `tools/prepare_tww.py`.
 - `src/platform`: console services besides Starlet's modules (memory, the DSP, the asset loader).

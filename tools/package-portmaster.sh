@@ -52,6 +52,7 @@ cp "$root/tools/assets/gamefiles-README.txt" "$port/windwaker/gamefiles/README.t
 cp "$root/LICENSE" "$port/windwaker/licenses/LICENSE.windwaker.txt"
 cp "$root/third_party/tww/LICENSE" "$port/windwaker/licenses/LICENSE.tww-decompilation.txt"
 cp "$root/third_party/switchwaker/LICENSE" "$port/windwaker/licenses/LICENSE.switchwaker.txt"
+cp "$root/third_party/sbc-port-overlay/LICENSE" "$port/windwaker/licenses/LICENSE.sbc-port-overlay.txt"
 starlet=$(sed -n 's/^TWW_STARLET_DIR:PATH=//p' "$build/CMakeCache.txt")
 [ -f "$starlet/LICENSE" ] || { echo "no Starlet LICENSE in $starlet" >&2; exit 1; }
 cp "$starlet/LICENSE" "$port/windwaker/licenses/LICENSE.starlet.txt"

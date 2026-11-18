@@ -7,3 +7,6 @@
 [submodule "third_party/tww"]
 	path = third_party/tww
 	url = https://github.com/snrubrm/tww.git
+[submodule "third_party/sbc-port-overlay"]
+	path = third_party/sbc-port-overlay
+	url = https://github.com/Producdevity/sbc-port-overlay.git
