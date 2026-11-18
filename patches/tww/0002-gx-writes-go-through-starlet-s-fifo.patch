@@ -1,0 +1,1198 @@
+diff --git a/include/JSystem/J3DGraphBase/J3DGD.h b/include/JSystem/J3DGraphBase/J3DGD.h
+index eadbe5f..3a6dfcf 100644
+--- a/include/JSystem/J3DGraphBase/J3DGD.h
++++ b/include/JSystem/J3DGraphBase/J3DGD.h
+@@ -54,7 +54,7 @@ inline void J3DGXCmd1f32ptr(f32* value) {
+     // No write-gather pipe on the host: GXCmd1u32 feeds Aurora's FIFO (see J3DShape.h).
+     GXCmd1u32(*(u32*)value);
+ #else
+-    GXFIFO.u32 = *(u32*)value;
++    GX_PIPE_WRITE(u32, *(u32*)value);
+ #endif
+ }
+ 
+@@ -99,15 +99,15 @@ inline void J3DFifoWriteXFCmdHdr(u16 addr, u8 len) {
+ }
+ #else
+ static inline void J3DFifoLoadIndx(u8 cmd, u16 indx, u16 addr) {
+-    GXFIFO.u8 = cmd;
+-    GXFIFO.u16 = indx;
+-    GXFIFO.u16 = addr;
++    GX_PIPE_WRITE(u8, cmd);
++    GX_PIPE_WRITE(u16, indx);
++    GX_PIPE_WRITE(u16, addr);
+ }
+ 
+ inline void J3DFifoWriteXFCmdHdr(u16 addr, u8 len) {
+-    GXFIFO.u8 = GX_CMD_LOAD_XF_REG;
+-    GXFIFO.u16 = len - 1;
+-    GXFIFO.u16 = addr;
++    GX_PIPE_WRITE(u8, GX_CMD_LOAD_XF_REG);
++    GX_PIPE_WRITE(u16, len - 1);
++    GX_PIPE_WRITE(u16, addr);
+ }
+ #endif
+ 
+diff --git a/include/JSystem/J3DGraphBase/J3DShape.h b/include/JSystem/J3DGraphBase/J3DShape.h
+index 232ff7f..fad1a0b 100644
+--- a/include/JSystem/J3DGraphBase/J3DShape.h
++++ b/include/JSystem/J3DGraphBase/J3DShape.h
+@@ -30,15 +30,15 @@ inline void JRNLoadXFCmdHdr(u16 cmd, u8 len) {
+ }
+ #else
+ static inline void JRNLoadCPCmd(u8 cmd, u32 param) {
+-    GXFIFO.u8 = GX_CMD_LOAD_CP_REG;
+-    GXFIFO.u8 = cmd;
+-    GXFIFO.u32 = param;
++    GX_PIPE_WRITE(u8, GX_CMD_LOAD_CP_REG);
++    GX_PIPE_WRITE(u8, cmd);
++    GX_PIPE_WRITE(u32, param);
+ }
+ 
+ inline void JRNLoadXFCmdHdr(u16 cmd, u8 len) {
+-    GXFIFO.u8 = GX_CMD_LOAD_XF_REG;
+-    GXFIFO.u16 = len - 1;
+-    GXFIFO.u16 = cmd;
++    GX_PIPE_WRITE(u8, GX_CMD_LOAD_XF_REG);
++    GX_PIPE_WRITE(u16, len - 1);
++    GX_PIPE_WRITE(u16, cmd);
+ }
+ #endif
+ 
+@@ -65,8 +65,8 @@ public:
+         GXCmd1u32(getMtxIdxRegA());
+         GXCmd1u32(getMtxIdxRegB());
+ #else
+-        GXFIFO.u32 = getMtxIdxRegA();
+-        GXFIFO.u32 = getMtxIdxRegB();
++        GX_PIPE_WRITE(u32, getMtxIdxRegA());
++        GX_PIPE_WRITE(u32, getMtxIdxRegB());
+ #endif
+     }
+ 
+diff --git a/include/dolphin/gx/GX.h b/include/dolphin/gx/GX.h
+index d7557b8..c74e152 100644
+--- a/include/dolphin/gx/GX.h
++++ b/include/dolphin/gx/GX.h
+@@ -65,33 +65,53 @@ typedef union {
+ } PPCWGPipe;
+ 
+ #define GXFIFO_ADDR 0xCC008000
++#if TARGET_PC
++#ifdef __cplusplus
++}
++#endif
++#include <starlet/compat/gx_fifo.h>
++#ifdef __cplusplus
++extern "C" {
++#endif
++/* The write-gather pipe: each store appends its big-endian bytes to Starlet's GX FIFO. */
++#define GX_PIPE_WRITE(T, v) GX_PIPE_WRITE_##T(v)
++#define GX_PIPE_WRITE_u8(v) starlet_gx_u8((u8)(v))
++#define GX_PIPE_WRITE_s8(v) starlet_gx_u8((u8)(s8)(v))
++#define GX_PIPE_WRITE_u16(v) starlet_gx_u16((u16)(v))
++#define GX_PIPE_WRITE_s16(v) starlet_gx_u16((u16)(s16)(v))
++#define GX_PIPE_WRITE_u32(v) starlet_gx_u32((u32)(v))
++#define GX_PIPE_WRITE_s32(v) starlet_gx_u32((u32)(s32)(v))
++#define GX_PIPE_WRITE_f32(v) starlet_gx_f32((f32)(v))
++#else
+ volatile PPCWGPipe GXFIFO AT_ADDRESS(GXFIFO_ADDR);
++#define GX_PIPE_WRITE(T, v) (GXFIFO.T = (v))
++#endif
+ 
+ #define GX_CP_LOAD_REG(addr, data)                                                                 \
+-    GXFIFO.s8 = GX_FIFO_CMD_LOAD_CP_REG;                                                         \
+-    GXFIFO.s8 = (addr);                                                                          \
+-    GXFIFO.s32 = (data);
++    GX_PIPE_WRITE(s8, GX_FIFO_CMD_LOAD_CP_REG);                                                         \
++    GX_PIPE_WRITE(s8, (addr));                                                                          \
++    GX_PIPE_WRITE(s32, (data));
+ 
+ /**
+  * Header for an XF register load
+  */
+ #define GX_XF_LOAD_REG_HDR(addr)                                                                   \
+-    GXFIFO.s8 = GX_FIFO_CMD_LOAD_XF_REG;                                                           \
+-    GXFIFO.s32 = (addr);
++    GX_PIPE_WRITE(s8, GX_FIFO_CMD_LOAD_XF_REG);                                                           \
++    GX_PIPE_WRITE(s32, (addr));
+ 
+ /**
+  * Load immediate value into XF register
+  */
+ #define GX_XF_LOAD_REG(addr, data)                                                                 \
+     GX_XF_LOAD_REG_HDR(addr);                                                                      \
+-    GXFIFO.s32 = (data);
++    GX_PIPE_WRITE(s32, (data));
+ 
+ /**
+  * Load immediate value into BP register
+  */
+ #define GX_BP_LOAD_REG(data)                                                                       \
+-    GXFIFO.s8 = GX_FIFO_CMD_LOAD_BP_REG;                                                           \
+-    GXFIFO.s32 = (data);
++    GX_PIPE_WRITE(s8, GX_FIFO_CMD_LOAD_BP_REG);                                                           \
++    GX_PIPE_WRITE(s32, (data));
+ 
+ /**
+  * Load immediate values into multiple XF registers
+@@ -104,145 +124,145 @@ volatile PPCWGPipe GXFIFO AT_ADDRESS(GXFIFO_ADDR);
+ 
+ // Direct
+ inline void GXCmd1u8(const u8 x) {
+-    GXFIFO.u8 = x;
++    GX_PIPE_WRITE(u8, x);
+ }
+ 
+ inline void GXCmd1u16(const u16 x) {
+-    GXFIFO.u16 = x;
++    GX_PIPE_WRITE(u16, x);
+ }
+ 
+ inline void GXCmd1u32(const u32 x) {
+-    GXFIFO.u32 = x;
++    GX_PIPE_WRITE(u32, x);
+ }
+ 
+ inline void GXPosition2f32(f32 x, f32 z) {
+-    GXFIFO.f32 = x;
+-    GXFIFO.f32 = z;
++    GX_PIPE_WRITE(f32, x);
++    GX_PIPE_WRITE(f32, z);
+ }
+ 
+ inline void GXPosition3f32(f32 x, f32 y, f32 z) {
+-    GXFIFO.f32 = x;
+-    GXFIFO.f32 = y;
+-    GXFIFO.f32 = z;
++    GX_PIPE_WRITE(f32, x);
++    GX_PIPE_WRITE(f32, y);
++    GX_PIPE_WRITE(f32, z);
+ }
+ 
+ inline void GXPosition2s8(s8 x, s8 y) {
+-    GXFIFO.s8 = x;
+-    GXFIFO.s8 = y;
++    GX_PIPE_WRITE(s8, x);
++    GX_PIPE_WRITE(s8, y);
+ }
+ 
+ inline void GXPosition3s8(s8 x, s8 y, s8 z) {
+-    GXFIFO.s8 = x;
+-    GXFIFO.s8 = y;
+-    GXFIFO.s8 = z;
++    GX_PIPE_WRITE(s8, x);
++    GX_PIPE_WRITE(s8, y);
++    GX_PIPE_WRITE(s8, z);
+ }
+ 
+ inline void GXPosition2u16(u16 x, u16 y) {
+-    GXFIFO.u16 = x;
+-    GXFIFO.u16 = y;
++    GX_PIPE_WRITE(u16, x);
++    GX_PIPE_WRITE(u16, y);
+ }
+ 
+ inline void GXPosition2s16(s16 x, s16 y) {
+-    GXFIFO.s16 = x;
+-    GXFIFO.s16 = y;
++    GX_PIPE_WRITE(s16, x);
++    GX_PIPE_WRITE(s16, y);
+ }
+ 
+ inline void GXPosition3s16(s16 x, s16 y, s16 z) {
+-    GXFIFO.s16 = x;
+-    GXFIFO.s16 = y;
+-    GXFIFO.s16 = z;
++    GX_PIPE_WRITE(s16, x);
++    GX_PIPE_WRITE(s16, y);
++    GX_PIPE_WRITE(s16, z);
+ }
+ 
+ inline void GXNormal3f32(f32 x, f32 y, f32 z) {
+-    GXFIFO.f32 = x;
+-    GXFIFO.f32 = y;
+-    GXFIFO.f32 = z;
++    GX_PIPE_WRITE(f32, x);
++    GX_PIPE_WRITE(f32, y);
++    GX_PIPE_WRITE(f32, z);
+ }
+ 
+ inline void GXColor1u32(u32 c) {
+-    GXFIFO.u32 = c;
++    GX_PIPE_WRITE(u32, c);
+ }
+ 
+ inline void GXTexCoord2f32(f32 s, f32 t) {
+-    GXFIFO.f32 = s;
+-    GXFIFO.f32 = t;
++    GX_PIPE_WRITE(f32, s);
++    GX_PIPE_WRITE(f32, t);
+ }
+ 
+ inline void GXTexCoord2u8(u8 s, u8 t) {
+-    GXFIFO.u8 = s;
+-    GXFIFO.u8 = t;
++    GX_PIPE_WRITE(u8, s);
++    GX_PIPE_WRITE(u8, t);
+ }
+ 
+ inline void GXTexCoord1x8(u8 s) {
+-    GXFIFO.u8 = s;
++    GX_PIPE_WRITE(u8, s);
+ }
+ 
+ inline void GXTexCoord2s8(s8 x, s8 y) {
+-    GXFIFO.s8 = x;
+-    GXFIFO.s8 = y;
++    GX_PIPE_WRITE(s8, x);
++    GX_PIPE_WRITE(s8, y);
+ }
+ 
+ inline void GXTexCoord2u16(u16 x, u16 y) {
+-    GXFIFO.u16 = x;
+-    GXFIFO.u16 = y;
++    GX_PIPE_WRITE(u16, x);
++    GX_PIPE_WRITE(u16, y);
+ }
+ 
+ inline void GXTexCoord2s16(const s16 u, const s16 v) {
+-    GXFIFO.s16 = u;
+-    GXFIFO.s16 = v;
++    GX_PIPE_WRITE(s16, u);
++    GX_PIPE_WRITE(s16, v);
+ }
+ 
+ // Indexed
+ inline void GXPosition1x8(u8 x) {
+-    GXFIFO.u8 = x;
++    GX_PIPE_WRITE(u8, x);
+ }
+ 
+ inline void GXPosition1x16(u16 x) {
+-    GXFIFO.u16 = x;
++    GX_PIPE_WRITE(u16, x);
+ }
+ 
+ inline void GXNormal1x8(u8 x) {
+-    GXFIFO.u8 = x;
++    GX_PIPE_WRITE(u8, x);
+ }
+ 
+ inline void GXNormal1x16(u16 x) {
+-    GXFIFO.u16 = x;
++    GX_PIPE_WRITE(u16, x);
+ }
+ 
+ inline void GXColor1x16(u16 x) {
+-    GXFIFO.u16 = x;
++    GX_PIPE_WRITE(u16, x);
+ }
+ 
+ inline void GXColor3x8(u8 r, u8 g, u8 b) {
+-    GXFIFO.u8 = r;
+-    GXFIFO.u8 = g;
+-    GXFIFO.u8 = b;
++    GX_PIPE_WRITE(u8, r);
++    GX_PIPE_WRITE(u8, g);
++    GX_PIPE_WRITE(u8, b);
+ }
+ 
+ inline void GXColor4x8(u8 r, u8 g, u8 b, u8 a) {
+-    GXFIFO.u8 = r;
+-    GXFIFO.u8 = g;
+-    GXFIFO.u8 = b;
+-    GXFIFO.u8 = a;
++    GX_PIPE_WRITE(u8, r);
++    GX_PIPE_WRITE(u8, g);
++    GX_PIPE_WRITE(u8, b);
++    GX_PIPE_WRITE(u8, a);
+ }
+ 
+ inline void GXTexCoord1x16(u16 x) {
+-    GXFIFO.u16 = x;
++    GX_PIPE_WRITE(u16, x);
+ }
+ 
+ inline void GXEnd() {}
+ 
+ #define GX_WRITE_U8(ub)     \
+-    GXFIFO.u8 = (u8)(ub)
++    GX_PIPE_WRITE(u8, (u8)(ub))
+ 
+ #define GX_WRITE_U16(us)    \
+-    GXFIFO.u16 = (u16)(us)
++    GX_PIPE_WRITE(u16, (u16)(us))
+ 
+ #define GX_WRITE_U32(ui)    \
+-    GXFIFO.u32 = (u32)(ui)
++    GX_PIPE_WRITE(u32, (u32)(ui))
+ 
+ #define GX_WRITE_F32(f)     \
+-    GXFIFO.f32 = (f32)(f);
++    GX_PIPE_WRITE(f32, (f32)(f));
+ 
+ #define VERIF_RAS_REG(v)
+ #define VERIF_XF_REG(r, v)
+diff --git a/include/dolphin/os/OSUtil.h b/include/dolphin/os/OSUtil.h
+index e565be7..9265d6b 100644
+--- a/include/dolphin/os/OSUtil.h
++++ b/include/dolphin/os/OSUtil.h
+@@ -10,6 +10,8 @@ extern "C" {
+ // Macro to make it more clear when something is an address, and to prevent intellisense errors.
+ #ifdef __MWERKS__
+ #define AT_ADDRESS(addr) : (addr)
++#elif TARGET_PC
++#define AT_ADDRESS(addr) __attribute__((weak))
+ #else
+ #define AT_ADDRESS(addr)
+ #endif
+diff --git a/include/dolphin/types.h b/include/dolphin/types.h
+index c52736c..125da81 100644
+--- a/include/dolphin/types.h
++++ b/include/dolphin/types.h
+@@ -46,6 +46,10 @@ typedef unsigned int uint;
+ 
+ #if defined(__MWERKS__)
+ #define AT_ADDRESS(addr) : (addr)
++#elif TARGET_PC
++/* Fixed-address hardware and low-memory globals are plain zeroed memory, one copy for every unit
++ * that declares them (C's common symbols). */
++#define AT_ADDRESS(addr) __attribute__((weak))
+ #elif defined(__GNUC__)
+ //#define AT_ADDRESS(addr) __attribute__((address((addr))))
+ #define AT_ADDRESS(addr)  // was removed in GCC. define in linker script instead.
+diff --git a/src/JSystem/J3DGraphBase/J3DMaterial.cpp b/src/JSystem/J3DGraphBase/J3DMaterial.cpp
+index 9931c80..f4be0a8 100644
+--- a/src/JSystem/J3DGraphBase/J3DMaterial.cpp
++++ b/src/JSystem/J3DGraphBase/J3DMaterial.cpp
+@@ -248,9 +248,6 @@ void J3DMaterial::makeSharedDisplayList() {
+ void J3DMaterial::load() {
+     j3dSys.setMaterialMode(mMaterialMode);
+     if (!j3dSys.checkFlag(J3DSysFlag_UNK2)) {
+-#if TARGET_PC
+-        j3dSys.mMatPacket->loadTexture(mTevBlock);
+-#endif
+         j3dSys.mMatPacket->callDL();
+         loadNBTScale(*mTexGenBlock->getNBTScale());
+     }
+@@ -260,9 +257,6 @@ void J3DMaterial::load() {
+ void J3DMaterial::loadSharedDL() {
+     j3dSys.setMaterialMode(mMaterialMode);
+     if (!j3dSys.checkFlag(J3DSysFlag_UNK2)) {
+-#if TARGET_PC
+-        mTevBlock->loadTexture();
+-#endif
+         mSharedDLObj->callDL();
+         loadNBTScale(*mTexGenBlock->getNBTScale());
+     }
+@@ -410,9 +404,6 @@ void J3DPatchedMaterial::load() {
+     if (j3dSys.checkFlag(J3DSysFlag_UNK2)) {
+         return;
+     }
+-#if TARGET_PC
+-    j3dSys.mMatPacket->loadTexture(mTevBlock);
+-#endif
+     j3dSys.mMatPacket->callDL();
+ }
+ 
+@@ -420,9 +411,6 @@ void J3DPatchedMaterial::load() {
+ void J3DPatchedMaterial::loadSharedDL() {
+     j3dSys.setMaterialMode(mMaterialMode);
+     if (!j3dSys.checkFlag(J3DSysFlag_UNK2)) {
+-#if TARGET_PC
+-        mTevBlock->loadTexture();
+-#endif
+         mSharedDLObj->callDL();
+     }
+ }
+@@ -458,9 +446,6 @@ void J3DLockedMaterial::load() {
+     if (j3dSys.checkFlag(J3DSysFlag_UNK2)) {
+         return;
+     }
+-#if TARGET_PC
+-    j3dSys.mMatPacket->loadTexture(mTevBlock);
+-#endif
+     j3dSys.mMatPacket->callDL();
+ }
+ 
+@@ -468,9 +453,6 @@ void J3DLockedMaterial::load() {
+ void J3DLockedMaterial::loadSharedDL() {
+     j3dSys.setMaterialMode(mMaterialMode);
+     if (!j3dSys.checkFlag(J3DSysFlag_UNK2)) {
+-#if TARGET_PC
+-        mTevBlock->loadTexture();
+-#endif
+         mSharedDLObj->callDL();
+     }
+ }
+diff --git a/src/dolphin/gf/GFGeometry.cpp b/src/dolphin/gf/GFGeometry.cpp
+index 385d497..1e78438 100644
+--- a/src/dolphin/gf/GFGeometry.cpp
++++ b/src/dolphin/gf/GFGeometry.cpp
+@@ -234,37 +234,6 @@ void GFSetVtxAttrFmtv(GXVtxFmt vtxfmt, GXVtxAttrFmtList* list) {
+     GFWriteCPCmd(vtxfmt + CP_REG_VAT_GRP2_ID, CP_REG_VAT_GRP2(tx4Frac, tx5Cnt, tx5Type, tx5Frac, tx6Cnt, tx6Type, tx6Frac, tx7Cnt, tx7Type, tx7Frac));
+ }
+ 
+-#if TARGET_PC
+-// Aurora has no CP_REG_ARRAYBASE: it logs "not supported" and ignores the register, because a
+-// 32-bit physical address cannot hold a host pointer. Its replacement, GX_AURORA_LOAD_ARRAYBASE,
+-// carries the 64-bit pointer, the array's size in bytes (Aurora uploads that many bytes for indexed
+-// draws) and its byte order, as Aurora's GDSetArraySized writes it. GFSetArray has no size, so the
+-// game's callers use GFSetArraySized (step 2.7), and GFSetArray itself stops loudly, as Aurora's
+-// GDSetArray does.
+-void GFSetArraySized(GXAttr attr, void* base_ptr, u32 size, u8 stride, bool le) {
+-    s32 cpAttr;
+-    if (attr == GX_VA_NBT) {
+-        cpAttr = GX_VA_TEX0MTXIDX;
+-    } else {
+-        cpAttr = attr - GX_VA_POS;
+-    }
+-
+-    const u64 addr = (u64)(uintptr_t)base_ptr;
+-    GFWrite_u8(GX_AURORA);
+-    GFWrite_u16(GX_AURORA_LOAD_ARRAYBASE + cpAttr);
+-    GFWrite_u32((u32)(addr >> 32));
+-    GFWrite_u32((u32)addr);
+-    GFWrite_u32(size);
+-    GFWrite_u8(le ? 1 : 0);
+-    GFWriteCPCmd(cpAttr + CP_REG_ARRAYSTRIDE_ID, stride);
+-}
+-
+-void GFSetArray(GXAttr attr, void* base_ptr, u8 stride) {
+-    OSPanic(__FILE__, __LINE__,
+-            "GFSetArray(attr %d, %p, stride %u) has no array size on Aurora: use GFSetArraySized",
+-            (int)attr, base_ptr, (unsigned)stride);
+-}
+-#else
+ void GFSetArray(GXAttr attr, void* base_ptr, u8 stride) {
+     s32 cpAttr;
+     if (attr == GX_VA_NBT) {
+@@ -276,6 +245,15 @@ void GFSetArray(GXAttr attr, void* base_ptr, u8 stride) {
+     GFWriteCPCmd(cpAttr + CP_REG_ARRAYBASE_ID, OSCachedToPhysical(base_ptr));
+     GFWriteCPCmd(cpAttr + CP_REG_ARRAYSTRIDE_ID, stride);
+ }
++
++#if TARGET_PC
++/* SwitchWaker's callers pass the array's size and byte order. A host-order array is registered
++ * with Starlet's GX for the frame (src/graphics/gx_arrays.cpp). */
++void GFSetArraySized(GXAttr attr, void* base_ptr, u32 size, u8 stride, bool le) {
++    GFSetArray(attr, base_ptr, stride);
++    if (le)
++        tww_gx_host_array(base_ptr, size);
++}
+ #endif
+ 
+ void GFSetCullMode(GXCullMode mode) {
+diff --git a/src/dolphin/gx/GXAttr.c b/src/dolphin/gx/GXAttr.c
+index 3a044d7..8d3270c 100644
+--- a/src/dolphin/gx/GXAttr.c
++++ b/src/dolphin/gx/GXAttr.c
+@@ -480,7 +480,7 @@ void GXSetArray(GXAttr attr, void* base_ptr, u8 stride) {
+ }
+ 
+ void GXInvalidateVtxCache(void) {
+-    GXFIFO.u8 = GX_FIFO_CMD_INVAL_VTX;
++    GX_PIPE_WRITE(u8, GX_FIFO_CMD_INVAL_VTX);
+ }
+ 
+ void GXSetTexCoordGen2(GXTexCoordID dst_coord, GXTexGenType func, GXTexGenSrc src_param, u32 mtx, GXBool normalize, u32 pt_texmtx) {
+diff --git a/src/dolphin/gx/GXBump.c b/src/dolphin/gx/GXBump.c
+index 2a220f3..31bdb78 100644
+--- a/src/dolphin/gx/GXBump.c
++++ b/src/dolphin/gx/GXBump.c
+@@ -22,8 +22,8 @@ void GXSetTevIndirect(GXTevStageID tevStage, GXIndTexStageID texStage, GXIndTexF
+     GX_BITFIELD_SET(field, 11, 1, addPrev);
+     GX_BITFIELD_SET(field, 0, 8, tevStage + 0x10);
+ 
+-    GXFIFO.u8 = 0x61;
+-    GXFIFO.s32 = field;
++    GX_PIPE_WRITE(u8, 0x61);
++    GX_PIPE_WRITE(s32, field);
+ 
+     gx->bpSentNot = 0;
+ }
+@@ -62,8 +62,8 @@ void GXSetIndTexMtx(GXIndTexMtxID mtxID, f32 offset[6], s8 scale_exp) {
+     SET_REG_FIELD(field, 11, 11, mtx[1]);
+     SET_REG_FIELD(field, 2, 22, scale_exp & 3);
+     SET_REG_FIELD(field, 8, 24, id * 3 + 6);
+-    GXFIFO.u8 = 0x61;
+-    GXFIFO.s32 = field;
++    GX_PIPE_WRITE(u8, 0x61);
++    GX_PIPE_WRITE(s32, field);
+ 
+     mtx[2] = (int)(1024.0f * offset[1]) & 0x7FF;
+     mtx[3] = (int)(1024.0f * offset[4]) & 0x7FF;
+@@ -72,8 +72,8 @@ void GXSetIndTexMtx(GXIndTexMtxID mtxID, f32 offset[6], s8 scale_exp) {
+     SET_REG_FIELD(field, 11, 11, mtx[3]);
+     SET_REG_FIELD(field, 2, 22, (scale_exp >> 2) & 3);
+     SET_REG_FIELD(field, 8, 24, id * 3 + 7);
+-    GXFIFO.u8 = 0x61;
+-    GXFIFO.s32 = field;
++    GX_PIPE_WRITE(u8, 0x61);
++    GX_PIPE_WRITE(s32, field);
+ 
+     mtx[4] = (int)(1024.0f * offset[2]) & 0x7FF;
+     mtx[5] = (int)(1024.0f * offset[5]) & 0x7FF;
+@@ -82,8 +82,8 @@ void GXSetIndTexMtx(GXIndTexMtxID mtxID, f32 offset[6], s8 scale_exp) {
+     SET_REG_FIELD(field, 11, 11, mtx[5]);
+     SET_REG_FIELD(field, 2, 22, (scale_exp >> 4) & 3);
+     SET_REG_FIELD(field, 8, 24, id * 3 + 8);
+-    GXFIFO.u8 = 0x61;
+-    GXFIFO.s32 = field;
++    GX_PIPE_WRITE(u8, 0x61);
++    GX_PIPE_WRITE(s32, field);
+ 
+     gx->bpSentNot = 0;
+ }
+@@ -97,32 +97,32 @@ void GXSetIndTexCoordScale(GXIndTexStageID texStage, GXIndTexScale scaleS, GXInd
+         GX_BITFIELD_SET(data->IndTexScale0, 28, 4, scaleS);
+         GX_BITFIELD_SET(data->IndTexScale0, 24, 4, scaleT);
+         GX_BITFIELD_SET(data->IndTexScale0, 0, 8, 0x25);
+-        GXFIFO.u8 = 0x61;
+-        GXFIFO.s32 = data->IndTexScale0;
++        GX_PIPE_WRITE(u8, 0x61);
++        GX_PIPE_WRITE(s32, data->IndTexScale0);
+         break;
+     case GX_INDTEXSTAGE1:
+         data = gx;
+         GX_BITFIELD_SET(data->IndTexScale0, 20, 4, scaleS);
+         GX_BITFIELD_SET(data->IndTexScale0, 16, 4, scaleT);
+         GX_BITFIELD_SET(data->IndTexScale0, 0, 8, 0x25);
+-        GXFIFO.u8 = 0x61;
+-        GXFIFO.s32 = data->IndTexScale0;
++        GX_PIPE_WRITE(u8, 0x61);
++        GX_PIPE_WRITE(s32, data->IndTexScale0);
+         break;
+     case GX_INDTEXSTAGE2:
+         data = gx;
+         GX_BITFIELD_SET(data->IndTexScale1, 28, 4, scaleS);
+         GX_BITFIELD_SET(data->IndTexScale1, 24, 4, scaleT);
+         GX_BITFIELD_SET(data->IndTexScale1, 0, 8, 0x26);
+-        GXFIFO.u8 = 0x61;
+-        GXFIFO.s32 = data->IndTexScale1;
++        GX_PIPE_WRITE(u8, 0x61);
++        GX_PIPE_WRITE(s32, data->IndTexScale1);
+         break;
+     case GX_INDTEXSTAGE3:
+         data = gx;
+         GX_BITFIELD_SET(data->IndTexScale1, 20, 4, scaleS);
+         GX_BITFIELD_SET(data->IndTexScale1, 16, 4, scaleT);
+         GX_BITFIELD_SET(data->IndTexScale1, 0, 8, 0x26);
+-        GXFIFO.u8 = 0x61;
+-        GXFIFO.s32 = data->IndTexScale1;
++        GX_PIPE_WRITE(u8, 0x61);
++        GX_PIPE_WRITE(s32, data->IndTexScale1);
+         break;
+     }
+ 
+@@ -149,8 +149,8 @@ void GXSetIndTexOrder(GXIndTexStageID stage, GXTexCoordID coord, GXTexMapID map)
+         break;
+     }
+ 
+-    GXFIFO.u8 = 0x61;
+-    GXFIFO.s32 = gx->iref;
++    GX_PIPE_WRITE(u8, 0x61);
++    GX_PIPE_WRITE(s32, gx->iref);
+     GXSetWasteFlags();
+ }
+ 
+@@ -207,8 +207,8 @@ void __GXUpdateBPMask(void) {
+ 
+     if ((u8)gx->bpMask != new_imask) {
+         SET_REG_FIELD(gx->bpMask, 8, 0, new_imask);
+-        GXFIFO.u8 = 0x61;
+-        GXFIFO.s32 = gx->bpMask;
++        GX_PIPE_WRITE(u8, 0x61);
++        GX_PIPE_WRITE(s32, gx->bpMask);
+         gx->bpSentNot = 0;
+     }
+ }
+@@ -217,13 +217,13 @@ void __GXSetIndirectMask(u32 mask) {
+     GXData* data = gx;
+ 
+     GX_BITFIELD_SET(data->bpMask, 24, 8, mask);
+-    GXFIFO.u8 = 0x61;
+-    GXFIFO.s32 = data->bpMask;
++    GX_PIPE_WRITE(u8, 0x61);
++    GX_PIPE_WRITE(s32, data->bpMask);
+     data->bpSentNot = 0;
+ }
+ 
+ void __GXFlushTextureState(void) {
+-    GXFIFO.u8 = 0x61;
+-    GXFIFO.s32 = gx->bpMask;
++    GX_PIPE_WRITE(u8, 0x61);
++    GX_PIPE_WRITE(s32, gx->bpMask);
+     gx->bpSentNot = 0;
+ }
+diff --git a/src/dolphin/gx/GXDisplayList.c b/src/dolphin/gx/GXDisplayList.c
+index e8a170f..cf61bac 100644
+--- a/src/dolphin/gx/GXDisplayList.c
++++ b/src/dolphin/gx/GXDisplayList.c
+@@ -15,7 +15,7 @@ void GXCallDisplayList(void* list, u32 nbytes) {
+         __GXSendFlushPrim();
+     }
+ 
+-    GXFIFO.u8 = 0x40;
+-    GXFIFO.u32 = (u32)list;
+-    GXFIFO.u32 = nbytes;
++    GX_PIPE_WRITE(u8, 0x40);
++    GX_PIPE_WRITE(u32, (u32)list);
++    GX_PIPE_WRITE(u32, nbytes);
+ }
+diff --git a/src/dolphin/gx/GXFrameBuf.c b/src/dolphin/gx/GXFrameBuf.c
+index 81786a2..d55a129 100644
+--- a/src/dolphin/gx/GXFrameBuf.c
++++ b/src/dolphin/gx/GXFrameBuf.c
+@@ -414,21 +414,21 @@ void GXSetCopyClear(GXColor color, u32 clear_z) {
+     GX_BITFIELD_SET(r6, 24, 8, color.r);
+     GX_BITFIELD_SET(r6, 16, 8, color.a);
+     GX_BITFIELD_SET(r6, 0, 8, 0x4f);
+-    GXFIFO.u8 = 0x61;
+-    GXFIFO.u32 = r6;
++    GX_PIPE_WRITE(u8, 0x61);
++    GX_PIPE_WRITE(u32, r6);
+ 
+     r6 = 0;
+     GX_BITFIELD_SET(r6, 24, 8, color.b);
+     GX_BITFIELD_SET(r6, 16, 8, color.g);
+     GX_BITFIELD_SET(r6, 0, 8, 0x50);
+-    GXFIFO.u8 = 0x61;
+-    GXFIFO.u32 = r6;
++    GX_PIPE_WRITE(u8, 0x61);
++    GX_PIPE_WRITE(u32, r6);
+ 
+     r6 = 0;
+     GX_BITFIELD_SET(r6, 8, 24, clear_z);
+     GX_BITFIELD_SET(r6, 0, 8, 0x51);
+-    GXFIFO.u8 = 0x61;
+-    GXFIFO.u32 = r6;
++    GX_PIPE_WRITE(u8, 0x61);
++    GX_PIPE_WRITE(u32, r6);
+ 
+     gx->bpSentNot = 0;
+ }
+@@ -624,9 +624,9 @@ void GXCopyTex(void* dest, GXBool clear) {
+ }
+ 
+ void GXClearBoundingBox(void) {
+-    GXFIFO.u8 = GX_LOAD_BP_REG;
+-    GXFIFO.u32 = 0x550003FF;
+-    GXFIFO.u8 = GX_LOAD_BP_REG;
+-    GXFIFO.u32 = 0x560003FF;
++    GX_PIPE_WRITE(u8, GX_LOAD_BP_REG);
++    GX_PIPE_WRITE(u32, 0x550003FF);
++    GX_PIPE_WRITE(u8, GX_LOAD_BP_REG);
++    GX_PIPE_WRITE(u32, 0x560003FF);
+     set_x2(GX_FALSE);
+ }
+diff --git a/src/dolphin/gx/GXGeometry.c b/src/dolphin/gx/GXGeometry.c
+index d305384..4cd8444 100644
+--- a/src/dolphin/gx/GXGeometry.c
++++ b/src/dolphin/gx/GXGeometry.c
+@@ -67,19 +67,19 @@ void GXBegin(GXPrimitive type, GXVtxFmt fmt, u16 vert_num) {
+         __GXSendFlushPrim();
+     }
+ 
+-    GXFIFO.u8 = fmt | type;
+-    GXFIFO.u16 = vert_num;
++    GX_PIPE_WRITE(u8, fmt | type);
++    GX_PIPE_WRITE(u16, vert_num);
+ }
+ 
+ void __GXSendFlushPrim(void) {
+     u32 i;
+     u32 sz = gx->vNum * gx->vLim;
+ 
+-    GXFIFO.u8 = 0x98;
+-    GXFIFO.u16 = gx->vNum;
++    GX_PIPE_WRITE(u8, 0x98);
++    GX_PIPE_WRITE(u16, gx->vNum);
+ 
+     for (i = 0; i < sz; i += 4) {
+-        GXFIFO.s32 = 0;
++        GX_PIPE_WRITE(s32, 0);
+     }
+ 
+     gx->bpSentNot = 1;
+@@ -90,8 +90,8 @@ void GXSetLineWidth(u8 width, GXTexOffset offsets) {
+ 
+     GX_BITFIELD_SET(data->lpSize, 24, 8, width);
+     GX_BITFIELD_SET(data->lpSize, 13, 3, offsets);
+-    GXFIFO.u8 = 0x61;
+-    GXFIFO.u32 = data->lpSize;
++    GX_PIPE_WRITE(u8, 0x61);
++    GX_PIPE_WRITE(u32, data->lpSize);
+     data->bpSentNot = 0;
+ }
+ 
+@@ -100,16 +100,16 @@ void GXSetPointSize(u8 size, GXTexOffset offsets) {
+ 
+     GX_BITFIELD_SET(data->lpSize, 16, 8, size);
+     GX_BITFIELD_SET(data->lpSize, 10, 3, offsets);
+-    GXFIFO.u8 = 0x61;
+-    GXFIFO.u32 = data->lpSize;
++    GX_PIPE_WRITE(u8, 0x61);
++    GX_PIPE_WRITE(u32, data->lpSize);
+     data->bpSentNot = 0;
+ }
+ 
+ void GXEnableTexOffsets(GXTexCoordID coord, GXBool line, GXBool point) {
+     SET_REG_FIELD(gx->suTs0[coord], 1, 18, line);
+     SET_REG_FIELD(gx->suTs0[coord], 1, 19, point);
+-    GXFIFO.u8 = 0x61;
+-    GXFIFO.u32 = gx->suTs0[coord];
++    GX_PIPE_WRITE(u8, 0x61);
++    GX_PIPE_WRITE(u32, gx->suTs0[coord]);
+     gx->bpSentNot = 0;
+ }
+ 
+@@ -131,14 +131,14 @@ void GXSetCoPlanar(GXBool enable) {
+     GXData* data = gx;
+ 
+     GX_BITFIELD_SET(data->genMode, 12, 1, enable);
+-    GXFIFO.u8 = 0x61;
+-    GXFIFO.u32 = 0xFE080000;
+-    GXFIFO.u8 = 0x61;
+-    GXFIFO.u32 = data->genMode;
++    GX_PIPE_WRITE(u8, 0x61);
++    GX_PIPE_WRITE(u32, 0xFE080000);
++    GX_PIPE_WRITE(u8, 0x61);
++    GX_PIPE_WRITE(u32, data->genMode);
+ }
+ 
+ void __GXSetGenMode(void) {
+-    GXFIFO.u8 = 0x61;
+-    GXFIFO.u32 = gx->genMode;
++    GX_PIPE_WRITE(u8, 0x61);
++    GX_PIPE_WRITE(u32, gx->genMode);
+     gx->bpSentNot = 0;
+ }
+diff --git a/src/dolphin/gx/GXInit.c b/src/dolphin/gx/GXInit.c
+index 9a841a5..ad88217 100644
+--- a/src/dolphin/gx/GXInit.c
++++ b/src/dolphin/gx/GXInit.c
+@@ -59,6 +59,10 @@ static GXVtxAttrFmtList GXDefaultVATList[] = {
+ static f32 GXDefaultProjData[] = {1.0f, 0.0f, 1.0f, 0.0f, -1.0f, -2.0f, 0.0f};
+ 
+ static inline void EnableWriteGatherPipe(void) {
++#if TARGET_PC
++    /* Starlet's FIFO takes the pipe's writes; there is no hardware pipe to point. */
++    return;
++#endif
+     u32 hid2 = PPCMfhid2();
+     PPCMtwpar(OSUncachedToPhysical((void*)GXFIFO_ADDR));
+     hid2 |= 0x40000000;
+@@ -80,10 +84,21 @@ GXFifoObj* GXInit(void* base, u32 size) {
+ 
+     GXSetMisc(GX_MT_XF_FLUSH, 0);
+ 
++#if TARGET_PC
++    /* Register writes land in plain memory; the command stream carries the state. */
++    {
++        static u32 piRegs[0x40], cpRegs[0x40], peRegs[0x40], memRegs[0x40];
++        __piReg = piRegs;
++        __cpReg = (u16*)cpRegs;
++        __peReg = (u16*)peRegs;
++        __memReg = (vu16*)memRegs;
++    }
++#else
+     __piReg = OSPhysicalToUncached(GX_PI_ADDR);
+     __cpReg = OSPhysicalToUncached(GX_CP_ADDR);
+     __peReg = OSPhysicalToUncached(GX_PE_ADDR);
+     __memReg = OSPhysicalToUncached(GX_MEM_ADDR);
++#endif
+ 
+     __GXFifoInit();
+ 
+@@ -206,13 +221,13 @@ GXFifoObj* GXInit(void* base, u32 size) {
+ 
+     SET_REG_FIELD(gx->perfSel, 4, 4, 0);
+ 
+-    GXFIFO.u8 = 0x8;
+-    GXFIFO.u8 = 0x20;
+-    GXFIFO.u32 = gx->perfSel;
++    GX_PIPE_WRITE(u8, 0x8);
++    GX_PIPE_WRITE(u8, 0x20);
++    GX_PIPE_WRITE(u32, gx->perfSel);
+ 
+-    GXFIFO.u8 = 0x10;
+-    GXFIFO.u32 = 0x1006;
+-    GXFIFO.u32 = 0;
++    GX_PIPE_WRITE(u8, 0x10);
++    GX_PIPE_WRITE(u32, 0x1006);
++    GX_PIPE_WRITE(u32, 0);
+ 
+     GX_WRITE_RAS_REG(0x23000000);
+     GX_WRITE_RAS_REG(0x24000000);
+diff --git a/src/dolphin/gx/GXLight.c b/src/dolphin/gx/GXLight.c
+index 8b33554..6e703be 100644
+--- a/src/dolphin/gx/GXLight.c
++++ b/src/dolphin/gx/GXLight.c
+@@ -155,7 +155,25 @@ static inline void PushLight(const register GXLightObj* lt_obj, register void* d
+         psq_st  pz_dx, 0(dest), 0, 0
+         psq_st  dy_dz, 0(dest), 0, 0
+     }
+-#endif  // clang-format on
++#elif TARGET_PC  // clang-format on
++    (void)dest;
++    GX_WRITE_U32(0);
++    GX_WRITE_U32(0);
++    GX_WRITE_U32(0);
++    GX_WRITE_U32((u32)lt_obj->color.r << 24 | (u32)lt_obj->color.g << 16 | (u32)lt_obj->color.b << 8 | lt_obj->color.a);
++    GX_WRITE_F32(lt_obj->a0);
++    GX_WRITE_F32(lt_obj->a1);
++    GX_WRITE_F32(lt_obj->a2);
++    GX_WRITE_F32(lt_obj->k0);
++    GX_WRITE_F32(lt_obj->k1);
++    GX_WRITE_F32(lt_obj->k2);
++    GX_WRITE_F32(lt_obj->posX);
++    GX_WRITE_F32(lt_obj->posY);
++    GX_WRITE_F32(lt_obj->posZ);
++    GX_WRITE_F32(lt_obj->dirX);
++    GX_WRITE_F32(lt_obj->dirY);
++    GX_WRITE_F32(lt_obj->dirZ);
++#endif
+ }
+ 
+ void GXLoadLightObjImm(GXLightObj* obj, GXLightID light) {
+diff --git a/src/dolphin/gx/GXMisc.c b/src/dolphin/gx/GXMisc.c
+index bdc7af5..585f398 100644
+--- a/src/dolphin/gx/GXMisc.c
++++ b/src/dolphin/gx/GXMisc.c
+@@ -34,14 +34,14 @@ void GXFlush(void) {
+         __GXSetDirtyState();
+     }
+ 
+-    GXFIFO.u32 = 0;
+-    GXFIFO.u32 = 0;
+-    GXFIFO.u32 = 0;
+-    GXFIFO.u32 = 0;
+-    GXFIFO.u32 = 0;
+-    GXFIFO.u32 = 0;
+-    GXFIFO.u32 = 0;
+-    GXFIFO.u32 = 0;
++    GX_PIPE_WRITE(u32, 0);
++    GX_PIPE_WRITE(u32, 0);
++    GX_PIPE_WRITE(u32, 0);
++    GX_PIPE_WRITE(u32, 0);
++    GX_PIPE_WRITE(u32, 0);
++    GX_PIPE_WRITE(u32, 0);
++    GX_PIPE_WRITE(u32, 0);
++    GX_PIPE_WRITE(u32, 0);
+ 
+     PPCSync();
+ }
+@@ -116,8 +116,8 @@ void GXDrawDone(void) {
+ }
+ 
+ void GXPixModeSync(void) {
+-    GXFIFO.u8 = 0x61;
+-    GXFIFO.u32 = gx->peCtrl;
++    GX_PIPE_WRITE(u8, 0x61);
++    GX_PIPE_WRITE(u32, gx->peCtrl);
+     gx->bpSentNot = 0;
+ }
+ 
+diff --git a/src/dolphin/gx/GXPerf.c b/src/dolphin/gx/GXPerf.c
+index 944e5d1..fa82c1b 100644
+--- a/src/dolphin/gx/GXPerf.c
++++ b/src/dolphin/gx/GXPerf.c
+@@ -15,9 +15,9 @@ void GXSetGPMetric(GXPerf0 perf0, GXPerf1 perf1) {
+     case GX_PERF0_XF_REGRD_CLKS:
+     case GX_PERF0_CLIP_RATIO:
+     case GX_PERF0_CLOCKS:
+-        GXFIFO.u8 = 0x10;
+-        GXFIFO.u32 = 0x1006;
+-        GXFIFO.u32 = 0;
++        GX_PIPE_WRITE(u8, 0x10);
++        GX_PIPE_WRITE(u32, 0x1006);
++        GX_PIPE_WRITE(u32, 0);
+         break;
+ 
+     case GX_PERF0_TRIANGLES:
+@@ -76,9 +76,9 @@ void GXSetGPMetric(GXPerf0 perf0, GXPerf1 perf1) {
+     case GX_PERF1_VC_ALL_STALLS:
+     case GX_PERF1_VERTICES:
+         SET_REG_FIELD(gx->perfSel, 4, 4, 0);
+-        GXFIFO.u8 = 8;
+-        GXFIFO.u8 = 32;
+-        GXFIFO.u32 = gx->perfSel;
++        GX_PIPE_WRITE(u8, 8);
++        GX_PIPE_WRITE(u8, 32);
++        GX_PIPE_WRITE(u32, gx->perfSel);
+         break;
+ 
+     case GX_PERF1_FIFO_REQ:
+@@ -96,64 +96,64 @@ void GXSetGPMetric(GXPerf0 perf0, GXPerf1 perf1) {
+ 
+     switch (gx->perf0) {
+     case GX_PERF0_VERTICES:
+-        GXFIFO.u8 = 0x10;
+-        GXFIFO.u32 = 0x1006;
+-        GXFIFO.u32 = 0x273;
++        GX_PIPE_WRITE(u8, 0x10);
++        GX_PIPE_WRITE(u32, 0x1006);
++        GX_PIPE_WRITE(u32, 0x273);
+         break;
+     case GX_PERF0_CLIP_VTX:
+-        GXFIFO.u8 = 0x10;
+-        GXFIFO.u32 = 0x1006;
+-        GXFIFO.u32 = 0x14A;
++        GX_PIPE_WRITE(u8, 0x10);
++        GX_PIPE_WRITE(u32, 0x1006);
++        GX_PIPE_WRITE(u32, 0x14A);
+         break;
+     case GX_PERF0_CLIP_CLKS:
+-        GXFIFO.u8 = 0x10;
+-        GXFIFO.u32 = 0x1006;
+-        GXFIFO.u32 = 0x16B;
++        GX_PIPE_WRITE(u8, 0x10);
++        GX_PIPE_WRITE(u32, 0x1006);
++        GX_PIPE_WRITE(u32, 0x16B);
+         break;
+     case GX_PERF0_XF_WAIT_IN:
+-        GXFIFO.u8 = 0x10;
+-        GXFIFO.u32 = 0x1006;
+-        GXFIFO.u32 = 0x84;
++        GX_PIPE_WRITE(u8, 0x10);
++        GX_PIPE_WRITE(u32, 0x1006);
++        GX_PIPE_WRITE(u32, 0x84);
+         break;
+     case GX_PERF0_XF_WAIT_OUT:
+-        GXFIFO.u8 = 0x10;
+-        GXFIFO.u32 = 0x1006;
+-        GXFIFO.u32 = 0xC6;
++        GX_PIPE_WRITE(u8, 0x10);
++        GX_PIPE_WRITE(u32, 0x1006);
++        GX_PIPE_WRITE(u32, 0xC6);
+         break;
+     case GX_PERF0_XF_XFRM_CLKS:
+-        GXFIFO.u8 = 0x10;
+-        GXFIFO.u32 = 0x1006;
+-        GXFIFO.u32 = 0x210;
++        GX_PIPE_WRITE(u8, 0x10);
++        GX_PIPE_WRITE(u32, 0x1006);
++        GX_PIPE_WRITE(u32, 0x210);
+         break;
+     case GX_PERF0_XF_LIT_CLKS:
+-        GXFIFO.u8 = 0x10;
+-        GXFIFO.u32 = 0x1006;
+-        GXFIFO.u32 = 0x252;
++        GX_PIPE_WRITE(u8, 0x10);
++        GX_PIPE_WRITE(u32, 0x1006);
++        GX_PIPE_WRITE(u32, 0x252);
+         break;
+     case GX_PERF0_XF_BOT_CLKS:
+-        GXFIFO.u8 = 0x10;
+-        GXFIFO.u32 = 0x1006;
+-        GXFIFO.u32 = 0x231;
++        GX_PIPE_WRITE(u8, 0x10);
++        GX_PIPE_WRITE(u32, 0x1006);
++        GX_PIPE_WRITE(u32, 0x231);
+         break;
+     case GX_PERF0_XF_REGLD_CLKS:
+-        GXFIFO.u8 = 0x10;
+-        GXFIFO.u32 = 0x1006;
+-        GXFIFO.u32 = 0x1AD;
++        GX_PIPE_WRITE(u8, 0x10);
++        GX_PIPE_WRITE(u32, 0x1006);
++        GX_PIPE_WRITE(u32, 0x1AD);
+         break;
+     case GX_PERF0_XF_REGRD_CLKS:
+-        GXFIFO.u8 = 0x10;
+-        GXFIFO.u32 = 0x1006;
+-        GXFIFO.u32 = 0x1CE;
++        GX_PIPE_WRITE(u8, 0x10);
++        GX_PIPE_WRITE(u32, 0x1006);
++        GX_PIPE_WRITE(u32, 0x1CE);
+         break;
+     case GX_PERF0_CLOCKS:
+-        GXFIFO.u8 = 0x10;
+-        GXFIFO.u32 = 0x1006;
+-        GXFIFO.u32 = 0x21;
++        GX_PIPE_WRITE(u8, 0x10);
++        GX_PIPE_WRITE(u32, 0x1006);
++        GX_PIPE_WRITE(u32, 0x21);
+         break;
+     case GX_PERF0_CLIP_RATIO:
+-        GXFIFO.u8 = 0x10;
+-        GXFIFO.u32 = 0x1006;
+-        GXFIFO.u32 = 0x153;
++        GX_PIPE_WRITE(u8, 0x10);
++        GX_PIPE_WRITE(u32, 0x1006);
++        GX_PIPE_WRITE(u32, 0x153);
+         break;
+ 
+     case GX_PERF0_TRIANGLES:
+@@ -267,51 +267,51 @@ void GXSetGPMetric(GXPerf0 perf0, GXPerf1 perf1) {
+ 
+     case GX_PERF1_VC_ELEMQ_FULL:
+         SET_REG_FIELD(gx->perfSel, 4, 4, 2);
+-        GXFIFO.u8 = 8;
+-        GXFIFO.u8 = 32;
+-        GXFIFO.u32 = gx->perfSel;
++        GX_PIPE_WRITE(u8, 8);
++        GX_PIPE_WRITE(u8, 32);
++        GX_PIPE_WRITE(u32, gx->perfSel);
+         break;
+     case GX_PERF1_VC_MISSQ_FULL:
+         SET_REG_FIELD(gx->perfSel, 4, 4, 3);
+-        GXFIFO.u8 = 8;
+-        GXFIFO.u8 = 32;
+-        GXFIFO.u32 = gx->perfSel;
++        GX_PIPE_WRITE(u8, 8);
++        GX_PIPE_WRITE(u8, 32);
++        GX_PIPE_WRITE(u32, gx->perfSel);
+         break;
+     case GX_PERF1_VC_MEMREQ_FULL:
+         SET_REG_FIELD(gx->perfSel, 4, 4, 4);
+-        GXFIFO.u8 = 8;
+-        GXFIFO.u8 = 32;
+-        GXFIFO.u32 = gx->perfSel;
++        GX_PIPE_WRITE(u8, 8);
++        GX_PIPE_WRITE(u8, 32);
++        GX_PIPE_WRITE(u32, gx->perfSel);
+         break;
+     case GX_PERF1_VC_STATUS7:
+         SET_REG_FIELD(gx->perfSel, 4, 4, 5);
+-        GXFIFO.u8 = 8;
+-        GXFIFO.u8 = 32;
+-        GXFIFO.u32 = gx->perfSel;
++        GX_PIPE_WRITE(u8, 8);
++        GX_PIPE_WRITE(u8, 32);
++        GX_PIPE_WRITE(u32, gx->perfSel);
+         break;
+     case GX_PERF1_VC_MISSREP_FULL:
+         SET_REG_FIELD(gx->perfSel, 4, 4, 6);
+-        GXFIFO.u8 = 8;
+-        GXFIFO.u8 = 32;
+-        GXFIFO.u32 = gx->perfSel;
++        GX_PIPE_WRITE(u8, 8);
++        GX_PIPE_WRITE(u8, 32);
++        GX_PIPE_WRITE(u32, gx->perfSel);
+         break;
+     case GX_PERF1_VC_STREAMBUF_LOW:
+         SET_REG_FIELD(gx->perfSel, 4, 4, 7);
+-        GXFIFO.u8 = 8;
+-        GXFIFO.u8 = 32;
+-        GXFIFO.u32 = gx->perfSel;
++        GX_PIPE_WRITE(u8, 8);
++        GX_PIPE_WRITE(u8, 32);
++        GX_PIPE_WRITE(u32, gx->perfSel);
+         break;
+     case GX_PERF1_VC_ALL_STALLS:
+         SET_REG_FIELD(gx->perfSel, 4, 4, 9);
+-        GXFIFO.u8 = 8;
+-        GXFIFO.u8 = 32;
+-        GXFIFO.u32 = gx->perfSel;
++        GX_PIPE_WRITE(u8, 8);
++        GX_PIPE_WRITE(u8, 32);
++        GX_PIPE_WRITE(u32, gx->perfSel);
+         break;
+     case GX_PERF1_VERTICES:
+         SET_REG_FIELD(gx->perfSel, 4, 4, 8);
+-        GXFIFO.u8 = 8;
+-        GXFIFO.u8 = 32;
+-        GXFIFO.u32 = gx->perfSel;
++        GX_PIPE_WRITE(u8, 8);
++        GX_PIPE_WRITE(u8, 32);
++        GX_PIPE_WRITE(u32, gx->perfSel);
+         break;
+ 
+     case GX_PERF1_FIFO_REQ:
+diff --git a/src/dolphin/gx/GXTransform.c b/src/dolphin/gx/GXTransform.c
+index d605ad0..0cbe5fd 100644
+--- a/src/dolphin/gx/GXTransform.c
++++ b/src/dolphin/gx/GXTransform.c
+@@ -17,6 +17,10 @@ static void Copy6Floats(register f32 src[6], register f32 dst[6]) {
+         psq_st ps_1,  8(dst), 0, 0
+         psq_st ps_2, 16(dst), 0, 0
+     }
++#elif TARGET_PC
++    int i;
++    for (i = 0; i < 6; i++)
++        dst[i] = src[i];
+ #endif
+     // clang-format on
+ }
+@@ -34,6 +38,11 @@ static void WriteProjPS(const register f32 src[6], register volatile void* dst)
+         psq_st ps_1,  0(dst), 0, 0
+         psq_st ps_2,  0(dst), 0, 0
+     }
++#elif TARGET_PC
++    int i;
++    (void)dst;
++    for (i = 0; i < 6; i++)
++        GX_WRITE_F32(src[i]);
+ #endif
+     // clang-format on
+ }
+@@ -155,13 +164,19 @@ static void WriteMTXPS4x3(register volatile void* dst, register const Mtx src) {
+         psq_st ps_4, 0(dst),  0, 0
+         psq_st ps_5, 0(dst),  0, 0
+     }
++#elif TARGET_PC
++    int r, c;
++    (void)dst;
++    for (r = 0; r < 3; r++)
++        for (c = 0; c < 4; c++)
++            GX_WRITE_F32(src[r][c]);
+ #endif
+     // clang-format on
+ }
+ 
+ void GXLoadPosMtxImm(Mtx mtx, u32 id) {
+     GX_XF_LOAD_REGS(4 * 3 - 1, id * 4 + GX_XF_MEM_POSMTX);
+-    WriteMTXPS4x3(&GXFIFO, mtx);
++    WriteMTXPS4x3(NULL, mtx);
+ }
+ 
+ static void WriteMTXPS3x3(register volatile void* dst, register const Mtx src) {
+@@ -184,13 +199,19 @@ static void WriteMTXPS3x3(register volatile void* dst, register const Mtx src) {
+         psq_st ps_4, 0(dst),  0, 0
+         stfs   ps_5, 0(dst)
+     }
++#elif TARGET_PC
++    int r, c;
++    (void)dst;
++    for (r = 0; r < 3; r++)
++        for (c = 0; c < 3; c++)
++            GX_WRITE_F32(src[r][c]);
+ #endif
+     // clang-format on
+ }
+ 
+ void GXLoadNrmMtxImm(Mtx mtx, u32 id) {
+     GX_XF_LOAD_REGS(3 * 3 - 1, id * 3 + GX_XF_MEM_NRMMTX);
+-    WriteMTXPS3x3(&GXFIFO, mtx);
++    WriteMTXPS3x3(NULL, mtx);
+ }
+ 
+ void GXSetCurrentMtx(u32 id) {
+@@ -214,6 +235,12 @@ static void WriteMTXPS4x2(register volatile void* dst, register const Mtx src) {
+         psq_st ps_2, 0(dst),  0, 0
+         psq_st ps_3, 0(dst),  0, 0
+     }
++#elif TARGET_PC
++    int r, c;
++    (void)dst;
++    for (r = 0; r < 2; r++)
++        for (c = 0; c < 4; c++)
++            GX_WRITE_F32(src[r][c]);
+ #endif
+     // clang-format on
+ }
+@@ -235,9 +262,9 @@ void GXLoadTexMtxImm(const Mtx mtx, u32 id, GXTexMtxType type) {
+     GX_XF_LOAD_REG_HDR(reg);
+ 
+     if (type == GX_MTX3x4) {
+-        WriteMTXPS4x3(&GXFIFO, mtx);
++        WriteMTXPS4x3(NULL, mtx);
+     } else {
+-        WriteMTXPS4x2(&GXFIFO, mtx);
++        WriteMTXPS4x2(NULL, mtx);
+     }
+ }
+ 

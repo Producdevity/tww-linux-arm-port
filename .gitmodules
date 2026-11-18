@@ -1,0 +1,9 @@
+[submodule "third_party/starlet"]
+	path = third_party/starlet
+	url = https://github.com/Producdevity/starlet.git
+[submodule "third_party/switchwaker"]
+	path = third_party/switchwaker
+	url = https://github.com/centollOS/SwitchWaker.git
+[submodule "third_party/tww"]
+	path = third_party/tww
+	url = https://github.com/snrubrm/tww.git

@@ -1,0 +1,15 @@
+# windwaker-setup prepares gamedata/ from the user's disc image on the device.
+get_filename_component(tww_setup_root "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
+# The supported main.dol is the one the decompilation's configuration records.
+file(STRINGS "${tww_setup_root}/third_party/tww/config/GZLE01/config.yml" tww_setup_dol_line REGEX "^hash: " LIMIT_COUNT 1)
+string(REGEX REPLACE "^hash: ([0-9a-f]+).*" "\\1" tww_setup_dol_sha1 "${tww_setup_dol_line}")
+string(LENGTH "${tww_setup_dol_sha1}" tww_setup_dol_sha1_length)
+if(NOT tww_setup_dol_sha1_length EQUAL 40)
+  message(FATAL_ERROR "third_party/tww/config/GZLE01/config.yml names no main.dol SHA-1")
+endif()
+add_library(tww_setup STATIC "${tww_setup_root}/src/setup/prepare.cpp")
+target_include_directories(tww_setup PUBLIC "${tww_setup_root}/src")
+target_compile_definitions(tww_setup PRIVATE TWW_GZLE01_DOL_SHA1="${tww_setup_dol_sha1}")
+target_link_libraries(tww_setup PUBLIC starlet::disc)
+add_executable(windwaker-setup "${tww_setup_root}/src/setup/tww_setup.cpp")
+target_link_libraries(windwaker-setup PRIVATE tww_setup)

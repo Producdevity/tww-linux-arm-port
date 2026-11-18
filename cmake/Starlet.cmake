@@ -1,0 +1,13 @@
+option(TWW_GLES "Build the OpenGL ES 3.1 renderer" OFF)
+set(TWW_STARLET_DIR "${CMAKE_SOURCE_DIR}/third_party/starlet" CACHE PATH "Starlet source tree")
+if(NOT EXISTS "${TWW_STARLET_DIR}/CMakeLists.txt")
+    message(FATAL_ERROR "Starlet not found at ${TWW_STARLET_DIR}; set TWW_STARLET_DIR")
+endif()
+set(STARLET_GLES ${TWW_GLES})
+set(STARLET_TESTS ${BUILD_TESTING})
+# starlet::host uses the same SDL2 as the application.
+if(TWW_SDL_INCLUDE_DIR AND TWW_SDL_LIBRARY)
+    set(STARLET_SDL2_INCLUDE_DIR "${TWW_SDL_INCLUDE_DIR}" CACHE PATH "")
+    set(STARLET_SDL2_LIBRARY "${TWW_SDL_LIBRARY}" CACHE FILEPATH "")
+endif()
+add_subdirectory("${TWW_STARLET_DIR}" "${CMAKE_BINARY_DIR}/starlet")

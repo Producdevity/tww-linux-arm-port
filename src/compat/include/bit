@@ -1,0 +1,18 @@
+// The target's libstdc++ (GCC 8) predates C++20's <bit>; the game tree uses std::bit_cast and
+// std::is_constant_evaluated from it.
+#ifndef TWW_COMPAT_BIT
+#define TWW_COMPAT_BIT
+#include <type_traits>
+#if __has_include_next(<bit>)
+#include_next <bit>
+#else
+namespace std {
+template <class To, class From>
+constexpr To bit_cast(const From& from) noexcept {
+    static_assert(sizeof(To) == sizeof(From) && is_trivially_copyable<To>::value && is_trivially_copyable<From>::value);
+    return __builtin_bit_cast(To, from);
+}
+constexpr bool is_constant_evaluated() noexcept { return __builtin_is_constant_evaluated(); }
+}
+#endif
+#endif

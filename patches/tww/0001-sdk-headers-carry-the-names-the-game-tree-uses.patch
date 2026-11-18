@@ -1,0 +1,375 @@
+diff --git a/include/JSystem/JKernel/JKRAramPiece.h b/include/JSystem/JKernel/JKRAramPiece.h
+index 9e73258..8922676 100644
+--- a/include/JSystem/JKernel/JKRAramPiece.h
++++ b/include/JSystem/JKernel/JKRAramPiece.h
+@@ -83,12 +83,7 @@ public:
+     static BOOL orderSync(int, u32, u32, u32, JKRAramBlock*);
+ #endif
+     static void startDMA(JKRAMCommand*);
+-#if TARGET_PC
+-    // Aurora's ARQCallback takes the request address as uintptr_t (a host pointer).
+-    static void doneDMA(uintptr_t);
+-#else
+     static void doneDMA(u32);
+-#endif
+ 
+ private:
+     static void lock() { OSLockMutex(&mMutex); }
+diff --git a/include/dolphin/dvd/dvd.h b/include/dolphin/dvd/dvd.h
+index 8f9be33..2744e13 100644
+--- a/include/dolphin/dvd/dvd.h
++++ b/include/dolphin/dvd/dvd.h
+@@ -37,8 +37,16 @@ typedef struct DVDDirectory {
+ } DVDDirectory;
+ 
+ typedef struct DVDDirectoryEntry {
++#if TARGET_PC
++    union { u32 entry_number; u32 entryNum; };
++#else
+     /* 0x0 */ u32 entry_number;
++#endif
++#if TARGET_PC
++    union { BOOL is_directory; BOOL isDir; };
++#else
+     /* 0x4 */ BOOL is_directory;
++#endif
+     /* 0x8 */ char* name;
+ } DVDDirectoryEntry;
+ 
+@@ -46,7 +54,11 @@ typedef struct DVDDiskID {
+     /* 0x00 */ char game_name[4];
+     /* 0x04 */ char company[2];
+     /* 0x06 */ u8 disk_number;
++#if TARGET_PC
++    union { u8 game_version; u8 gameVersion; };
++#else
+     /* 0x07 */ u8 game_version;
++#endif
+     /* 0x08 */ u8 is_streaming;
+     /* 0x09 */ u8 streaming_buffer_size;
+     /* 0x0A */ u8 padding[22];
+@@ -77,8 +89,13 @@ typedef struct DVDCommandBlock {
+ } DVDCommandBlock;
+ 
+ typedef struct DVDFileInfo {
++#if TARGET_PC
++    union { DVDCommandBlock block; DVDCommandBlock cb; };
++    union { u32 start_address; u32 startAddr; };
++#else
+     /* 0x00 */ DVDCommandBlock block;
+     /* 0x30 */ u32 start_address;
++#endif
+     /* 0x34 */ u32 length;
+     /* 0x38 */ DVDCallback callback;
+ } DVDFileInfo;
+diff --git a/include/dolphin/gd/GDBase.h b/include/dolphin/gd/GDBase.h
+index 313a2dc..a544749 100644
+--- a/include/dolphin/gd/GDBase.h
++++ b/include/dolphin/gd/GDBase.h
+@@ -49,6 +49,13 @@ inline u8* GDGetCurrPointer() {
+     return __GDCurrentDL->ptr;
+ }
+ 
++#if TARGET_PC
++/* SwitchWaker's game tree names the u8* form GDGetCurrPointer2. */
++inline u8* GDGetCurrPointer2() {
++    return __GDCurrentDL->ptr;
++}
++#endif
++
+ inline s32 GDGetCurrOffset() {
+     return __GDCurrentDL->ptr - __GDCurrentDL->start;
+ }
+diff --git a/include/dolphin/gx/GXStruct.h b/include/dolphin/gx/GXStruct.h
+index 49d955c..7a66b9b 100644
+--- a/include/dolphin/gx/GXStruct.h
++++ b/include/dolphin/gx/GXStruct.h
+@@ -29,7 +29,11 @@ typedef struct _GXRenderModeObj {
+     /* 0x10 */ u16 viHeight;
+     /* 0x14 */ VIXFBMode xFBmode;
+     /* 0x18 */ u8 field_rendering;
++#if TARGET_PC
++    union { u8 antialiasing; u8 aa; };
++#else
+     /* 0x19 */ u8 antialiasing;
++#endif
+     /* 0x1A */ u8 sample_pattern[12][2];
+     /* 0x32 */ u8 vfilter[7];
+ } GXRenderModeObj;
+@@ -74,7 +78,11 @@ typedef struct _GXLightObj {
+ } GXLightObj;
+ 
+ typedef struct _GXFogAdjTable {
++#if TARGET_PC
++    union { u16 fogVals[10]; u16 r[10]; };
++#else
+     /* 0x0 */ u16 fogVals[10];
++#endif
+ } GXFogAdjTable;
+ 
+ typedef struct _GXFifoObj {
+diff --git a/include/dolphin/gx/GXTexture.h b/include/dolphin/gx/GXTexture.h
+index 1cce777..2497f6f 100644
+--- a/include/dolphin/gx/GXTexture.h
++++ b/include/dolphin/gx/GXTexture.h
+@@ -11,6 +11,10 @@ u32 GXGetTexBufferSize(u16 width, u16 height, u32 format, GXBool mipmap, u8 max_
+ void __GetImageTileCount(GXTexFmt format, u16 width, u16 height, u32* a, u32* b, u32* c);
+ void GXInitTexObj(GXTexObj* obj, void* image, u16 width, u16 height, GXTexFmt fmt,
+                   GXTexWrapMode wrapS, GXTexWrapMode wrapT, GXBool mipmap);
++#if TARGET_PC
++/* The SDK call SwitchWaker's J3DTexture uses. */
++void GXInitTexObjTlut(GXTexObj* obj, u32 tlut_name);
++#endif
+ void GXInitTexObjCI(GXTexObj* obj, void* image, u16 width, u16 height, GXCITexFmt format,
+                     GXTexWrapMode wrapS, GXTexWrapMode wrapT, GXBool mipmap, u32 tlut_name);
+ void GXInitTexObjLOD(GXTexObj* obj, GXTexFilter min_filter, GXTexFilter max_filter, f32 min_lod,
+diff --git a/include/dolphin/os/OS.h b/include/dolphin/os/OS.h
+index 1655792..23caf8a 100644
+--- a/include/dolphin/os/OS.h
++++ b/include/dolphin/os/OS.h
+@@ -203,7 +203,11 @@ typedef struct OSBootInfo {
+     /* 0x00 */ DVDDiskID disk_info;
+     /* 0x20 */ u32 boot_code;
+     /* 0x24 */ u32 version;
++#if TARGET_PC
++    union { u32 memory_size; u32 memorySize; };
++#else
+     /* 0x28 */ u32 memory_size;
++#endif
+     /* 0x2C */ u32 console_type;
+     /* 0x30 */ void* arena_lo;
+     /* 0x34 */ void* arena_hi;
+@@ -313,18 +317,23 @@ struct GLOBAL_MEMORY {
+ #define ASSERTMSG2LINE(line, cond, msg, arg1, arg2) (void)0
+ #define ASSERTMSGLINEV(line, cond, ...) (void)0
+ 
+-#define OSPhysicalToCached(paddr) ((void*)((u32)(paddr) + OS_BASE_CACHED))
+-#define OSPhysicalToUncached(paddr) ((void*)((u32)(paddr) + OS_BASE_UNCACHED))
+ #if TARGET_PC
+-// NOTE(native phase 4, harmless): never compiled (native/check/check_sdk_shadow.sh: the native build reaches Aurora's <dolphin/os.h>, whose OSCachedToPhysical is MEM1-relative; JAudio checks the range with JASystem::Kernel::toPhysical, step 5.2).
+-#define OSCachedToPhysical(caddr) ((u32)((uintptr_t)(caddr)-OS_BASE_CACHED))
+-#define OSUncachedToPhysical(ucaddr) ((u32)((uintptr_t)(ucaddr)-OS_BASE_UNCACHED))
++/* Game memory sits at the console's addresses on Starlet; the cached and uncached views are the
++ * same memory. */
++#define OSPhysicalToCached(paddr) ((void*)(uintptr_t)((u32)(paddr) + OS_BASE_CACHED))
++#define OSPhysicalToUncached(paddr) ((void*)(uintptr_t)((u32)(paddr) + OS_BASE_CACHED))
++#define OSCachedToPhysical(caddr) ((u32)((uintptr_t)(caddr) - OS_BASE_CACHED))
++#define OSUncachedToPhysical(ucaddr) ((u32)((uintptr_t)(ucaddr) - OS_BASE_CACHED))
++#define OSCachedToUncached(caddr) ((void*)(caddr))
++#define OSUncachedToCached(ucaddr) ((void*)(ucaddr))
+ #else
++#define OSPhysicalToCached(paddr) ((void*)((u32)(paddr) + OS_BASE_CACHED))
++#define OSPhysicalToUncached(paddr) ((void*)((u32)(paddr) + OS_BASE_UNCACHED))
+ #define OSCachedToPhysical(caddr) ((u32)((u8*)(caddr)-OS_BASE_CACHED))
+ #define OSUncachedToPhysical(ucaddr) ((u32)((u8*)(ucaddr)-OS_BASE_UNCACHED))
+-#endif
+ #define OSCachedToUncached(caddr) ((void*)((u8*)(caddr) + (OS_BASE_UNCACHED - OS_BASE_CACHED)))
+ #define OSUncachedToCached(ucaddr) ((void*)((u8*)(ucaddr) - (OS_BASE_UNCACHED - OS_BASE_CACHED)))
++#endif
+ 
+ extern OSTime __OSStartTime;
+ extern BOOL __OSInIPL;
+diff --git a/include/dolphin/os/OSThread.h b/include/dolphin/os/OSThread.h
+index 65d05f8..9f060bd 100644
+--- a/include/dolphin/os/OSThread.h
++++ b/include/dolphin/os/OSThread.h
+@@ -67,9 +67,21 @@ struct OSThread {
+     OSThreadQueue join_queue;
+     OSMutex* mutex;
+     OSMutexQueue owned_mutexes;
++#if TARGET_PC
++    union { OSThreadLink active_threads_link; OSThreadLink linkActive; };
++#else
+     OSThreadLink active_threads_link;
++#endif
++#if TARGET_PC
++    union { u8* stack_base; u8* stackBase; };
++#else
+     u8* stack_base;
++#endif
++#if TARGET_PC
++    union { u32* stack_end; u32* stackEnd; };
++#else
+     u32* stack_end;
++#endif
+     u8* error_code;
+     void* data[2];
+ };
+@@ -113,4 +125,12 @@ static void OSClearStack(u8 value);
+ };
+ #endif
+ 
++#if TARGET_PC && defined(__cplusplus)
++/* SwitchWaker's game tree passes the entry point with its real type. */
++inline BOOL OSCreateThread(OSThread* thread, void* (*func)(void*), void* param, void* stack, u32 stackSize,
++                           OSPriority priority, u16 attr) {
++    return OSCreateThread(thread, (void*)func, param, stack, stackSize, priority, attr);
++}
++#endif
++
+ #endif /* OSTHREAD_H */
+diff --git a/include/dolphin/os/OSTime.h b/include/dolphin/os/OSTime.h
+index 3197927..cf37736 100644
+--- a/include/dolphin/os/OSTime.h
++++ b/include/dolphin/os/OSTime.h
+@@ -16,7 +16,11 @@ OSTime OS_SYSTEM_TIME AT_ADDRESS(0x800030D8);
+ typedef struct OSCalendarTime {
+     /* 0x00 */ s32 seconds;
+     /* 0x04 */ s32 minutes;
++#if TARGET_PC
++    union { s32 hours; s32 hour; };
++#else
+     /* 0x08 */ s32 hours;
++#endif
+     /* 0x0C */ s32 day_of_month;
+     /* 0x10 */ s32 month;
+     /* 0x14 */ s32 year;
+diff --git a/include/m_Do/m_Do_main.h b/include/m_Do/m_Do_main.h
+index 2d063d5..03027c9 100644
+--- a/include/m_Do/m_Do_main.h
++++ b/include/m_Do/m_Do_main.h
+@@ -9,13 +9,7 @@ class JKRExpHeap;
+ void version_check();
+ s32 LOAD_COPYDATE(void*);
+ 
+-#if TARGET_PC
+-// main01 runs on the process main thread (docs/NATIVE_PORT_PHASE4_6.md, step 6.1), which runs as
+-// cos_sdk's default thread: mainThread names that record (m_Do_main.cpp).
+-extern OSThread& mainThread;
+-#else
+ extern OSThread mainThread;
+-#endif
+ 
+ const int HeapCheckTableNum = 6;
+ 
+diff --git a/src/JSystem/JKernel/JKRAramPiece.cpp b/src/JSystem/JKernel/JKRAramPiece.cpp
+index 6331bf7..a118245 100644
+--- a/src/JSystem/JKernel/JKRAramPiece.cpp
++++ b/src/JSystem/JKernel/JKRAramPiece.cpp
+@@ -111,8 +111,8 @@ void JKRAramPiece::startDMA(JKRAMCommand* command) {
+ }
+ 
+ /* 802B5FE0-802B6088       .text doneDMA__12JKRAramPieceFUl */
+-void JKRAramPiece::doneDMA(uintptr_t requestAddress) {
+-    JKRAMCommand* command = (JKRAMCommand*)requestAddress;
++void JKRAramPiece::doneDMA(u32 requestAddress) {
++    JKRAMCommand* command = (JKRAMCommand*)(uintptr_t)requestAddress;
+ 
+     if (command->mTransferDirection == 1) {
+         DCInvalidateRange((void*)command->mDst, command->mDataLength);
+diff --git a/src/dolphin/gx/GXTexture.c b/src/dolphin/gx/GXTexture.c
+index 55a5ebd..0a7930c 100644
+--- a/src/dolphin/gx/GXTexture.c
++++ b/src/dolphin/gx/GXTexture.c
+@@ -186,6 +186,13 @@ void GXInitTexObj(GXTexObj* obj, void* imagePtr, u16 width, u16 height, GXTexFmt
+     internal->texture_flags |= 2;
+ }
+ 
++#if TARGET_PC
++void GXInitTexObjTlut(GXTexObj* obj, u32 tlut_name) {
++    GXTexObj* internal = (GXTexObj*)obj;
++    internal->tlut_name = tlut_name;
++}
++#endif
++
+ void GXInitTexObjCI(GXTexObj* obj, void* imagePtr, u16 width, u16 height, GXCITexFmt format,
+                     GXTexWrapMode sWrap, GXTexWrapMode tWrap, GXBool useMIPmap, u32 tlut_name) {
+     GXTexObj* internal = (GXTexObj*)obj;
+@@ -407,10 +414,10 @@ void GXInitTlutRegion(GXTlutRegion* region, u32 memAddr, GXTlutSize tlutSize) {
+ 
+ void GXInvalidateTexAll(void) {
+     __GXFlushTextureState();
+-    GXFIFO.u8 = 0x61;
+-    GXFIFO.u32 = 0x66001000;
+-    GXFIFO.u8 = 0x61;
+-    GXFIFO.u32 = 0x66001100;
++    GX_PIPE_WRITE(u8, 0x61);
++    GX_PIPE_WRITE(u32, 0x66001000);
++    GX_PIPE_WRITE(u8, 0x61);
++    GX_PIPE_WRITE(u32, 0x66001100);
+     __GXFlushTextureState();
+ }
+ 
+diff --git a/src/dolphin/os/OSAlloc.c b/src/dolphin/os/OSAlloc.c
+index 53ccb52..706ddca 100644
+--- a/src/dolphin/os/OSAlloc.c
++++ b/src/dolphin/os/OSAlloc.c
+@@ -199,7 +199,7 @@ void OSDestroyHeap(OSHeapHandle heap) {
+ #define ASSERTREPORT(line, cond) \
+     if (!(cond)) { OSReport("OSCheckHeap: Failed " #cond " in %d", line); return -1; }
+ 
+-long OSCheckHeap(OSHeapHandle heap) {
++s32 OSCheckHeap(OSHeapHandle heap) {
+     OSHeapDescriptor* hd;
+     OSHeapCell* cell;
+     long total = 0;
+diff --git a/src/m_Do/m_Do_MemCard.cpp b/src/m_Do/m_Do_MemCard.cpp
+index 0c0131d..995791f 100644
+--- a/src/m_Do/m_Do_MemCard.cpp
++++ b/src/m_Do/m_Do_MemCard.cpp
+@@ -50,20 +50,7 @@ mDoMemCd_Ctrl_c::mDoMemCd_Ctrl_c() {
+ 
+ /* 80018D70-80018E18       .text ThdInit__15mDoMemCd_Ctrl_cFv */
+ void mDoMemCd_Ctrl_c::ThdInit() {
+-#if TARGET_PC
+-    // The SDK's CARDInit takes the game and maker codes from the disc header (DVDGetCurrentDiskID);
+-    // Aurora's takes them as strings. Pass the same disc header fields, as Dusklight does.
+-    {
+-        const DVDDiskID* diskID = DVDGetCurrentDiskID();
+-        char game[5] = {};
+-        char maker[3] = {};
+-        memcpy(game, diskID->gameName, 4);
+-        memcpy(maker, diskID->company, 2);
+-        CARDInit(game, maker);
+-    }
+-#else
+     CARDInit();
+-#endif
+     mPictDataPtr = NULL;
+     mPictDataWritePtr = NULL;
+     mCopyToPos = 0;
+diff --git a/src/m_Do/m_Do_printf.cpp b/src/m_Do/m_Do_printf.cpp
+index 952a08d..fa771bf 100644
+--- a/src/m_Do/m_Do_printf.cpp
++++ b/src/m_Do/m_Do_printf.cpp
+@@ -43,9 +43,8 @@ int OSGetActiveThreadID(OSThread* thread) {
+     int id = -1;
+     BOOL enable = OSDisableInterrupts();
+ #if TARGET_PC
+-    // Aurora's SDK names: the list is __OSActiveThreadQueue (cos_sdk keeps it) and the link is
+-    // linkActive.
+-    for (r31 = __OSActiveThreadQueue.head; r31; r31 = r31->linkActive.next, id++) {
++    // Starlet keeps no active-thread list in game memory; the id only prefixes debug output.
++    for (r31 = NULL; r31; r31 = r31->active_threads_link.next, id++) {
+ #else
+     for (r31 = OS_THREAD_QUEUE.head; r31; r31 = r31->active_threads_link.next, id++) {
+ #endif
+@@ -153,6 +152,7 @@ void OSReportInit() {
+     print_initialized = true;
+ }
+ 
++#if !TARGET_PC /* Starlet's OSReport keeps the text for crash reports; its OSPanic reports and exits. */
+ /* 80006818-80006950       .text OSVReport */
+ void OSVReport(const char* fmt, va_list args) {
+     if (!print_initialized) {
+@@ -188,6 +188,7 @@ void OSReport(const char* fmt, ...) {
+     va_end(args);
+ }
+ 
++#endif
+ /* 800069D0-80006A9C       .text OSReport_FatalError */
+ void OSReport_FatalError(const char* fmt, ...) {
+     va_list args;
+@@ -233,6 +234,7 @@ void OSReport_Warning(const char* fmt, ...) {
+     }
+ }
+ 
++#if !TARGET_PC /* Starlet's OSPanic reports and exits. */
+ /* 80006C4C-80006D84       .text OSPanic */
+ void OSPanic(const char* file, s32 line, const char* fmt, ...) {
+     va_list args;
+@@ -270,3 +272,4 @@ void OSPanic(const char* file, s32 line, const char* fmt, ...) {
+     PPCHalt();
+ #endif
+ }
++#endif

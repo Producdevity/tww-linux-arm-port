@@ -1,0 +1,208 @@
+diff --git a/include/JSystem/JKernel/JKRHeap.h b/include/JSystem/JKernel/JKRHeap.h
+index c03c3e3..e4abddd 100644
+--- a/include/JSystem/JKernel/JKRHeap.h
++++ b/include/JSystem/JKernel/JKRHeap.h
+@@ -168,18 +168,7 @@ public:
+     static JKRHeap* sRootHeap;
+ 
+     static JKRHeap* sSystemHeap;
+-#if TARGET_PC
+-    // One current heap per host thread, as in Dusklight (ref/dusklight/libs/JSystem/src/JKernel/
+-    // JKRHeap.cpp, CC0). On the GameCube one thread runs at a time and JKRThreadSwitch's switch-
+-    // thread callback swaps the single current heap; host threads run in parallel and cos_sdk never
+-    // calls that callback. A thread made by OSCreateThread starts with the current heap of the thread
+-    // whose OSResumeThread started it, as on the GameCube (the game glue's cos_sdk thread hooks,
+-    // native/src/pc/runtime/pc_main.cpp); other host threads (Aurora, SDL, Dawn) start with none, so the
+-    // global operator new gives them host memory.
+-    static thread_local JKRHeap* sCurrentHeap;
+-#else
+     static JKRHeap* sCurrentHeap;
+-#endif
+     static bool sDefaultFillFlag;
+ 
+     static JKRErrorHandler mErrorHandler;
+diff --git a/include/d/actor/d_a_movie_player.h b/include/d/actor/d_a_movie_player.h
+index cc4077a..3e0c30f 100644
+--- a/include/d/actor/d_a_movie_player.h
++++ b/include/d/actor/d_a_movie_player.h
+@@ -22,7 +22,12 @@ typedef u8 THPSample;
+ typedef s16 THPCoeff;
+ typedef f32 THPQuantTab[64];
+ 
++#if TARGET_PC
++/* Starlet's SDK decoder (d_a_movie_player.cpp). */
++u32 THPAudioDecode(s16* audioBuffer, u8* audioFrame, s32 flag);
++#else
+ static u32 THPAudioDecode(s16* audioBuffer, u8* audioFrame, s32 flag);
++#endif
+ static s32 __THPAudioGetNewSample(THPAudioDecodeInfo* info);
+ static void __THPAudioInitialize(THPAudioDecodeInfo* info, u8* ptr);
+ 
+diff --git a/src/JSystem/JFramework/JFWDisplay.cpp b/src/JSystem/JFramework/JFWDisplay.cpp
+index 46a9913..e7a1eb8 100644
+--- a/src/JSystem/JFramework/JFWDisplay.cpp
++++ b/src/JSystem/JFramework/JFWDisplay.cpp
+@@ -366,9 +366,6 @@ void JFWDisplay::waitBlanking(int duration) {
+ 
+ /* 80255D34-80255E54       .text waitForTick__FUlUs */
+ void waitForTick(u32 p1, u16 p2) {
+-#if TARGET_PC
+-    pc_wait_for_tick(p1, p2); // no VI interrupt: native/src/pc/game_hooks/pc_jfw_display.cpp
+-#else
+     if (p1 != 0) {
+         static s64 nextTick = OSGetTime();
+         s64 time = OSGetTime();
+@@ -386,10 +383,9 @@ void waitForTick(u32 p1, u16 p2) {
+             if (!OSReceiveMessage(JUTVideo::getManager()->getMessageQueue(), &msg, OS_MESSAGE_BLOCK)) {
+                 msg = 0;
+             }
+-        } while (((int)msg - (int)nextCount) < 0);
+-        nextCount = (int)msg + uVar1;
++        } while (((int)(intptr_t)msg - (int)nextCount) < 0);
++        nextCount = (int)(intptr_t)msg + uVar1;
+     }
+-#endif
+ }
+ 
+ /* 80255E54-80255E78       .text JFWThreadAlarmHandler__FP7OSAlarmP9OSContext */
+diff --git a/src/JSystem/JKernel/JKRHeap.cpp b/src/JSystem/JKernel/JKRHeap.cpp
+index cfff0f3..3ed2816 100644
+--- a/src/JSystem/JKernel/JKRHeap.cpp
++++ b/src/JSystem/JKernel/JKRHeap.cpp
+@@ -13,11 +13,7 @@
+ 
+ bool JKRHeap::sDefaultFillFlag = true;
+ JKRHeap* JKRHeap::sSystemHeap;
+-#if TARGET_PC
+-thread_local JKRHeap* JKRHeap::sCurrentHeap; // per host thread, see JKRHeap.h
+-#else
+ JKRHeap* JKRHeap::sCurrentHeap;
+-#endif
+ JKRHeap* JKRHeap::sRootHeap;
+ JKRErrorHandler JKRHeap::mErrorHandler;
+ 
+diff --git a/src/JSystem/JKernel/JKRThread.cpp b/src/JSystem/JKernel/JKRThread.cpp
+index 9c09d65..b18b8ed 100644
+--- a/src/JSystem/JKernel/JKRThread.cpp
++++ b/src/JSystem/JKernel/JKRThread.cpp
+@@ -156,6 +156,14 @@ void JKRThreadSwitch::callback(OSThread* current, OSThread* next) {
+         if (thread->getThreadRecord() == next) {
+             if (sManager->mSetNextHeap) {
+                 JKRHeap* next_heap = thread->getCurrentHeap();
++#if TARGET_PC
++                // A record that has not saved a heap yet keeps the current one, as the demo version
++                // does: the main thread has two records (JFWSystem's and the game's), and Starlet
++                // switches to it before the second one was ever switched away from.
++                if (!next_heap) {
++                    next_heap = JKRHeap::getCurrentHeap();
++                }
++#endif
+ #if VERSION == VERSION_DEMO
+                 if (!next_heap) {
+                     next_heap = JKRHeap::getCurrentHeap();
+diff --git a/src/d/actor/d_a_movie_player.cpp b/src/d/actor/d_a_movie_player.cpp
+index f08b9e0..0fa1379 100644
+--- a/src/d/actor/d_a_movie_player.cpp
++++ b/src/d/actor/d_a_movie_player.cpp
+@@ -129,6 +129,12 @@ extern "C" {
+ #endif
+ #endif
+ 
++#if TARGET_PC
++/* The SDK's THP decoder, which the actor carries as its own copy (Gekko assembly): Starlet's. */
++BOOL THPInit();
++s32 THPVideoDecode(void* file, void* tileY, void* tileU, void* tileV, void* work);
++u32 THPAudioDecode(s16* audioBuffer, u8* audioFrame, s32 flag);
++#else
+ /* 000000EC-00000584       .text THPAudioDecode */
+ static u32 THPAudioDecode(s16* audioBuffer, u8* audioFrame, s32 flag) {
+     THPAudioRecordHeader* header;
+@@ -2669,6 +2675,7 @@ static BOOL THPInit() {
+     __THPInitFlag = TRUE;
+     return TRUE;
+ }
++#endif
+ 
+ #if VERSION > VERSION_DEMO
+ #ifdef __cplusplus
+diff --git a/src/m_Do/m_Do_main.cpp b/src/m_Do/m_Do_main.cpp
+index b1938b2..de7a7d9 100644
+--- a/src/m_Do/m_Do_main.cpp
++++ b/src/m_Do/m_Do_main.cpp
+@@ -30,12 +30,6 @@
+ #if TARGET_PC
+ #include "pc/pc_harness.h"
+ #endif
+-#if TARGET_PC
+-// From Dusklight (CC0, ref/dusklight/src/dusk/main.cpp): Aurora's aurora::main library owns the
+-// process entry point; <aurora/main.h> renames the game's main below to aurora_main, which it
+-// calls. Included last so the macro touches nothing but that definition.
+-#include <aurora/main.h>
+-#endif
+ 
+ /* 800056E0-80005748       .text version_check__Fv */
+ void version_check() {
+@@ -574,43 +568,22 @@ void parse_args(int argc, const char* argv[]) {
+ #endif
+ 
+ #if VERSION > VERSION_DEMO
+-#if TARGET_PC
+-// main01 runs on the process main thread, which cos_sdk runs as its default thread (step 6.1).
+-OSThread& mainThread = *pc_main_thread();
+-#else
+ OSThread mainThread;
+ #endif
+-#endif
+ 
+ /* 80006464-800065DC       .text main */
+ #if TARGET_PC
+-// Aurora declares extern "C" int aurora_main(int, char*[]); the signature must match it.
+-int main(int argc, char* argv[]) {
++/* The console's main(), run on Starlet's guest CPU by the port's executable. */
++int tww_game_main(int argc, char* argv[]) {
+ #else
+ int main(int argc, const char* argv[]) {
+ #endif
+-#if TARGET_PC
+-    // Run harness (docs/NATIVE_PORT_PHASE4_6.md, step 6.0, native/src/pc): crash handler and
+-    // watchdog, the COS_SMOKE tests that need no SDK (static-init, which ends here as it did in
+-    // step 3.9), then the COS_DISC check. Returns only when the game boots.
+-    pc_harness_init(argc, argv);
+-    // Aurora's window and device, the disc (aurora_dvd_open, GZLE01 version 0), OSInit (run by
+-    // __start on the GameCube), the thread hooks and COS_AUDIO=off (step 6.1, pc_main.cpp).
+-    pc_aurora_init(argc, argv);
+-#endif
+ #if VERSION == VERSION_DEMO
+     OSThread mainThread;
+ #endif
+ 
+     OSThread* current_thread = OSGetCurrentThread();
+-#if TARGET_PC
+-    // main01 runs right here on the process main thread (SDL and Metal need it), as mainThread.
+-    if (current_thread != &mainThread) {
+-        OSPanic(__FILE__, __LINE__, "main does not run as mainThread (cos_sdk's default thread)");
+-    }
+-#else
+     ALIGN_DECL(0x20, u8 stack[0xF000]);
+-#endif
+ 
+     mDoMain::sPowerOnTime = OSGetTime();
+     OSReportInit();
+@@ -664,17 +637,9 @@ int main(int argc, const char* argv[]) {
+ #endif
+ #endif
+ 
+-#if TARGET_PC
+-    // Instead of a new OS thread for main01 and suspending this one (Dusklight does the same): the
+-    // window and the Metal device belong to the process main thread. main01 never returns.
+-    pc_milestone("aurora-up");
+-    main01();
+-    return 0;
+-#else
+     OSPriority priority = OSGetThreadPriority(current_thread);
+     OSCreateThread(&mainThread, (void*)main01, 0, stack + sizeof(stack), sizeof(stack), priority, 0);
+     OSResumeThread(&mainThread);
+     OSSetThreadPriority(current_thread, 0x1F);
+     return OSSuspendThread(current_thread);
+-#endif
+ }

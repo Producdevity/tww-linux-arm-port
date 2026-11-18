@@ -1,0 +1,13 @@
+build/
+# Game data, saves, translation caches and run outputs never belong in the repository.
+*.iso
+*.gcm
+*.rvz
+*.ciso
+*.dol
+*.ppm
+*.wav
+gamefiles/
+gamedata/
+saves/
+shadercache/
