@@ -10,6 +10,7 @@
 #include "pc/pc_harness.h"
 #include "pc/pc_qol.h"
 #include "dolphin/gx/GX.h"
+#include <cstdio>
 #include "dolphin/os/OS.h"
 #include "m_Do/m_Do_lib.h"
 
@@ -160,4 +161,10 @@ void mDoLib_loadDLTexImage(const void* dl, u32 size, const void* image) {
     }
     if (changed)
         DCStoreRange((void*)dl, size);
+}
+
+// Testers send log.txt: it names each function the decompilation leaves empty that the game reached.
+extern "C" void tww_empty_function_reached(const char* label) {
+    std::fprintf(stderr, "Empty function reached: %s\n", label);
+    std::fflush(stderr);
 }

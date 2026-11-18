@@ -9,9 +9,20 @@ extern "C" {
  * next frame (src/graphics/gx_arrays.cpp). */
 void tww_gx_host_array(const void* base, unsigned long bytes);
 void tww_gx_set_array(int attr, const void* base, unsigned long bytes, unsigned char stride, int host_order);
+/* Prints the first call of an empty body that was not empty in the original game. */
+void tww_empty_function_reached(const char* label);
 #ifdef __cplusplus
 }
 #endif
+/* Placed in those bodies by tools/mark_empty_functions.py: one load and branch per later call. */
+#define TWW_EMPTY_FUNCTION(label) \
+    do { \
+        static int tww_reached_; \
+        if (__builtin_expect(!tww_reached_, 0)) { \
+            tww_reached_ = 1; \
+            tww_empty_function_reached(label); \
+        } \
+    } while (0)
 /* Aurora's GXSetArray with the array's size and byte order. */
 #define GXSETARRAY(attr, base, bytes, stride, host_order) \
     tww_gx_set_array((attr), (base), (bytes), (stride), (host_order))

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Export the pinned game tree, apply this port's patch series and write the asset headers.
 
-OUTPUT/game        SwitchWaker's game/ (the decompilation with its native fixes) plus patches/tww
+OUTPUT/game        SwitchWaker's game/ (the decompilation with its native fixes) plus patches/tww,
+                   with its empty bodies marked by mark_empty_functions.py
 OUTPUT/assets      the decompilation's resource index enums (res/) and stub headers for the arrays
                    the game reads from main.dol and the RELs at start-up (no game data)
 """
@@ -17,6 +18,7 @@ GAME = ROOT / "third_party/switchwaker/game"
 DECOMP = ROOT / "third_party/tww"
 STUBS = ROOT / "third_party/switchwaker/native/tools/gen_asset_stubs.py"
 SERIES = ROOT / "patches/tww/series"
+MARK = ROOT / "tools/mark_empty_functions.py"
 MARKER = ".tww-port-prepared"
 
 
@@ -41,7 +43,7 @@ def identity(patches):
     digest = hashlib.sha256()
     for repo in (GAME.parent, DECOMP):
         digest.update(git(repo, "rev-parse", "HEAD").encode())
-    for path in [Path(__file__), STUBS, *patches]:
+    for path in [Path(__file__), STUBS, MARK, *patches]:
         digest.update(path.name.encode() + b"\0" + path.read_bytes())
     return digest.hexdigest()
 
@@ -74,6 +76,7 @@ def main():
         if result.returncode:
             sys.stderr.write(result.stderr)
             raise SystemExit(f"prepare_tww: {patch.name} does not apply")
+    subprocess.run([sys.executable, str(MARK), str(output / "game" / "src")], check=True)
     assets = output / "assets"
     shutil.copytree(DECOMP / "assets/GZLE01/res", assets / "res")
     subprocess.run([sys.executable, str(STUBS), "--decomp", str(DECOMP), "--version", "GZLE01", "--out", str(assets)],
