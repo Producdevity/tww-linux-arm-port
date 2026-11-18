@@ -237,6 +237,7 @@ public:
         if (source_ == Source::pcm16_mram) {
             block_.set<u16>(field::mram_position, 0);
             block_.set<u16>(field::mram_before_loop, u16(block_.get<u32>(field::end) >> 16));
+            voice_.remaining = block_.get<s32>(field::remaining);
             voice_.cached = 0;
             return true;
         }
@@ -297,7 +298,7 @@ public:
     bool failed() const { return failed_; }
 
 private:
-    // The stream player's ring in main memory: big-endian PCM16 from the base address (0x118); at
+    // The stream player's ring in main memory: PCM16 from the base address (0x118); at
     // the loop position (high half of 0x114) the base becomes the loop address (0x110) and the
     // position restarts. A remaining count of -1 plays until stopped.
     bool next_mram(std::int16_t& sample) {
@@ -311,7 +312,8 @@ private:
             failed_ = true;
             return false;
         }
-        sample = audio::pcm16_sample(data);
+        // The stream player's CPU decoder writes this ring, so it holds native samples.
+        std::memcpy(&sample, data, 2);
         if (voice_.remaining > 0) --voice_.remaining;
         if (++position >= loop_position) {
             block_.set<u32>(field::base, block_.get<u32>(field::loop_start));
