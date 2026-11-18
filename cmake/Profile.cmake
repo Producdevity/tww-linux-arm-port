@@ -1,0 +1,30 @@
+# Profile-guided optimization, opt-in. TWW_PROFILE_GENERATE builds an instrumented binary whose
+# exit paths write the profile (src/application/host_app.cpp); TWW_PROFILE_USE builds with a merged
+# profile. Both leave the toolchain's flags intact and need Clang.
+set(TWW_PROFILE_GENERATE OFF CACHE BOOL "Build an instrumented binary that writes a Clang profile at exit")
+set(TWW_PROFILE_RUNTIME "" CACHE FILEPATH "Clang profile runtime for the target (libclang_rt.profile-aarch64.a), linked into the instrumented binary")
+set(TWW_PROFILE_USE "" CACHE FILEPATH "Merged .profdata from instrumented runs of these sources")
+if(TWW_PROFILE_GENERATE AND TWW_PROFILE_USE)
+    message(FATAL_ERROR "TWW_PROFILE_GENERATE and TWW_PROFILE_USE are exclusive")
+endif()
+if(TWW_PROFILE_GENERATE OR TWW_PROFILE_USE)
+    if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+        message(FATAL_ERROR "Profile-guided optimization needs Clang")
+    endif()
+endif()
+if(TWW_PROFILE_GENERATE)
+    if(NOT EXISTS "${TWW_PROFILE_RUNTIME}")
+        message(FATAL_ERROR "Set TWW_PROFILE_RUNTIME to the target's libclang_rt.profile-aarch64.a")
+    endif()
+    add_compile_options(-fprofile-generate)
+    # The instrumented objects do not reference the runtime's start-up registration themselves.
+    add_link_options(-Wl,-u,__llvm_profile_runtime "${TWW_PROFILE_RUNTIME}")
+endif()
+if(TWW_PROFILE_USE)
+    if(NOT EXISTS "${TWW_PROFILE_USE}")
+        message(FATAL_ERROR "TWW_PROFILE_USE does not exist: ${TWW_PROFILE_USE}")
+    endif()
+    # Code the profile never reached is optimized as without it.
+    add_compile_options("-fprofile-use=${TWW_PROFILE_USE}" -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${TWW_PROFILE_USE}")
+endif()

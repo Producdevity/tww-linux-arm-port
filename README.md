@@ -42,6 +42,16 @@ cmake --build build/aarch64 --target windwaker windwaker-setup
 `-DTWW_STARLET_DIR=DIR` builds against another Starlet checkout, and `-DTWW_GAME_DIR=DIR` against a
 prepared game tree (`game/`, `assets/`) instead of the pinned one, for patch development.
 
+### Profile-guided optimization
+
+Releases are PGO builds. Build an instrumented binary with `-DTWW_PROFILE_GENERATE=ON
+-DTWW_PROFILE_RUNTIME=.../libclang_rt.profile-aarch64.a`, run it on a device with
+`LLVM_PROFILE_FILE=/tmp/NAME.profraw` through the title, a new save and Outset, merge the `.profraw`
+files with `llvm-profdata merge -o FILE.profdata`, then build the release with
+`-DTWW_PROFILE_USE=FILE.profdata`. The instrumented binary writes its profile from its exit paths
+(`TWW_RUN_SECONDS` or a frontend quit). The profile stays out of the repository. Without a profile
+the packager names the zip `windwaker-no-pgo.zip`.
+
 ## Licenses
 
 This project is licensed under the GNU General Public License v3.0; see [LICENSE](LICENSE).

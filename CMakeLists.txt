@@ -30,6 +30,6 @@ set(TWW_ASSETS "${TWW_PREPARED}/assets")
 # declarations of the hooks its game tree calls.
 set(TWW_SWITCHWAKER "${CMAKE_SOURCE_DIR}/third_party/switchwaker/native")
 
-foreach(module Starlet Game Platform Setup Application)
+foreach(module Profile Starlet Game Platform Setup Application)
   include("${CMAKE_SOURCE_DIR}/cmake/${module}.cmake")
 endforeach()

@@ -4,6 +4,7 @@
 # packaging/ports/windwaker/windwaker/programs.list ships as windwaker/programs.list so the
 # game builds those shaders in the background before they are first drawn; PROGRAM_LIST
 # replaces it with another list.
+# A build without TWW_PROFILE_USE packages as windwaker-no-pgo.zip, so it is not shared as a release.
 # Usage: [PROGRAM_LIST=FILE] tools/package-portmaster.sh BUILD_DIR OUTPUT_DIR
 set -euo pipefail
 
@@ -24,6 +25,12 @@ if grep -q '^TWW_DEV_TOOLS:BOOL=ON' "$build/CMakeCache.txt"; then
     exit 1
 fi
 strip=$(sed -n 's/^CMAKE_STRIP:FILEPATH=//p' "$build/CMakeCache.txt")
+if grep -q '^TWW_PROFILE_GENERATE:BOOL=ON' "$build/CMakeCache.txt"; then
+    echo "$build is an instrumented build: it never ships" >&2
+    exit 1
+fi
+zip_name=windwaker.zip
+grep -q '^TWW_PROFILE_USE:FILEPATH=.' "$build/CMakeCache.txt" || zip_name=windwaker-no-pgo.zip
 port="$out/windwaker"
 
 for binary in windwaker windwaker-setup; do
@@ -34,7 +41,7 @@ for image in screenshot.jpg cover.jpg; do
     [ -f "$root/packaging/ports/windwaker/$image" ] || { echo "missing packaging/ports/windwaker/$image (640x480 JPEG from a device capture)" >&2; exit 1; }
 done
 
-rm -rf "${port:?}" "${out:?}/windwaker.zip"
+rm -rf "${port:?}" "${out:?}/windwaker.zip" "${out:?}/windwaker-no-pgo.zip"
 cp -R "$root/packaging/ports/windwaker" "$port"
 # PortMaster ships scripts without the executable bit; the launcher sets it at run time.
 chmod 644 "$port/The Wind Waker.sh" "$port/windwaker/windwaker-prepare"
@@ -66,6 +73,6 @@ cp "$port/The Wind Waker.sh" "$stage/"
 cp -R "$port/windwaker" "$stage/windwaker"
 cp "$port/port.json" "$port/gameinfo.xml" "$port/screenshot.jpg" "$port/cover.jpg" "$stage/windwaker/"
 cp "$port/README.md" "$stage/windwaker/windwaker.md"
-(cd "$stage" && COPYFILE_DISABLE=1 zip -qrX9 "$out/windwaker.zip" "The Wind Waker.sh" windwaker)
+(cd "$stage" && COPYFILE_DISABLE=1 zip -qrX9 "$out/$zip_name" "The Wind Waker.sh" windwaker)
 echo "$port"
-echo "$out/windwaker.zip"
+echo "$out/$zip_name"
