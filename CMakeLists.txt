@@ -33,3 +33,7 @@ set(TWW_SWITCHWAKER "${CMAKE_SOURCE_DIR}/third_party/switchwaker/native")
 foreach(module Profile Starlet Game Platform Setup Application)
   include("${CMAKE_SOURCE_DIR}/cmake/${module}.cmake")
 endforeach()
+
+if(BUILD_TESTING)
+  add_subdirectory(tests)
+endif()

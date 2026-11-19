@@ -6,8 +6,9 @@
 extern "C" {
 #endif
 /* A vertex array the game fills with native numbers: Starlet's GX reads it as host order until the
- * next frame (src/graphics/gx_arrays.cpp). */
+ * next game frame (src/graphics/gx_arrays.cpp). */
 void tww_gx_host_array(const void* base, unsigned long bytes);
+void tww_gx_arrays_frame_begin(void);
 void tww_gx_set_array(int attr, const void* base, unsigned long bytes, unsigned char stride, int host_order);
 /* Prints the first call of an empty body that was not empty in the original game. */
 void tww_empty_function_reached(const char* label);
