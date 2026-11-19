@@ -27,4 +27,9 @@ inline std::int16_t pcm16_sample(const std::uint8_t* data) {
     return static_cast<std::int16_t>((data[0] << 8) | data[1]);
 }
 
+// The stream player's ring in main memory (JAInter::StreamLib's loop buffers) is big-endian, as the
+// console's DSP reads it: the ADPCM decoder stores RES_S16 samples and __DecodePCM copies the
+// disc's big-endian ones.
+inline std::int16_t stream_ring_sample(const std::uint8_t* data) { return pcm16_sample(data); }
+
 }

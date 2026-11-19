@@ -100,7 +100,7 @@ constexpr std::size_t phase = 0x060;          // Resampler fraction (Q12) or osc
 constexpr std::size_t cached = 0x064;         // Decoded samples left in the cache.
 constexpr std::size_t flags = 0x066;
 constexpr std::size_t start_position = 0x068;
-// PCM16 from main memory (frame size 0x21, the stream player's ring): samples left before the ring
+// Big-endian PCM16 from main memory (frame size 0x21, the stream player's ring): samples left before the ring
 // wraps, then the position in the ring, as u16 halves.
 constexpr std::size_t mram_before_loop = 0x06C;
 constexpr std::size_t mram_position = 0x06E;
@@ -312,8 +312,7 @@ private:
             failed_ = true;
             return false;
         }
-        // The stream player's CPU decoder writes this ring, so it holds native samples.
-        std::memcpy(&sample, data, 2);
+        sample = audio::stream_ring_sample(data);
         if (voice_.remaining > 0) --voice_.remaining;
         if (++position >= loop_position) {
             block_.set<u32>(field::base, block_.get<u32>(field::loop_start));
