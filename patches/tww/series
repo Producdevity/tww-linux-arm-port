@@ -3,3 +3,4 @@
 0002-gx-writes-go-through-starlet-s-fifo.patch
 0003-mtx-paired-single-functions-come-from-the-port.patch
 0004-the-game-runs-on-starlet-s-guest-threads.patch
+0005-the-game-reports-its-frame-rate-to-the-port.patch

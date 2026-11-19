@@ -131,6 +131,13 @@ void save() {
     std::lock_guard<std::mutex> guard(lock);
     if (spo_config_dirty()) spo_config_save();
 }
+// The game's frame rate, from the game thread. The overlay colours its counter against it.
+void target_fps(unsigned fps) {
+    static unsigned reported = 0;
+    if (!active || fps == reported) return;
+    std::lock_guard<std::mutex> guard(lock);
+    if (spo_target_fps_set(fps) == SPO_OK) reported = fps;
+}
 // A safe point: the menu is closed and drained. A failed save is not retried until the next change.
 void save_when_closed() {
     static bool failed = false;
@@ -154,6 +161,7 @@ void init() {}
 void handle(const SDL_Event&) {}
 bool captured() { return false; }
 void frame(int, int) {}
+void target_fps(unsigned) {}
 void save() {}
 void save_when_closed() {}
 void shutdown() {}
@@ -806,6 +814,8 @@ int run_checked(int argc, char** argv, int (*guest_main)()) {
     std::printf("The game's main() returned\n");
     return 0;
 }
+
+void report_target_fps(unsigned fps) { overlay::target_fps(fps); }
 
 const char* build_id() { return starlet::os::build_id(); }
 

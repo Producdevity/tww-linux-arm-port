@@ -1,0 +1,16 @@
+diff --git a/src/JSystem/JFramework/JFWDisplay.cpp b/src/JSystem/JFramework/JFWDisplay.cpp
+--- a/src/JSystem/JFramework/JFWDisplay.cpp
++++ b/src/JSystem/JFramework/JFWDisplay.cpp
+@@ -363,9 +363,12 @@
+         waitForTick(mTickRate, mFrameRate);
+     }
+ }
++
++extern void tww_report_frame_rate(u32 tick_rate, u16 retraces);
+ 
+ /* 80255D34-80255E54       .text waitForTick__FUlUs */
+ void waitForTick(u32 p1, u16 p2) {
++    tww_report_frame_rate(p1, p2);
+     if (p1 != 0) {
+         static s64 nextTick = OSGetTime();
+         s64 time = OSGetTime();

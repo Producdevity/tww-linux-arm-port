@@ -1,6 +1,7 @@
 // The hooks SwitchWaker's game tree calls, for this port: its options keep the console's behaviour
 // (4:3, 30 fps, no quality-of-life changes), its run harness and Aurora frame work have nothing to
 // do, and the hardware paths it replaced for Aurora go back to the console's (Starlet models them).
+#include "application/host_app.hpp"
 #include "d/dolzel.h" // IWYU pragma: keep
 #include "pc/game_hooks.h"
 #include "pc/pc_aspect.h"
@@ -77,6 +78,18 @@ extern "C" int pc_paint_is_extra(void) { return 0; }
 void pc_perf_begin(int) {}
 void pc_perf_end(int) {}
 void pc_wait_for_tick(unsigned int, unsigned short) {}
+
+// waitForTick's arguments are the game's own pacing: a tick length, or retraces of the 59.94 Hz VI
+// when the tick length is 0 (JFWDisplay::setTickRate / setFrameRate).
+void tww_report_frame_rate(u32 tick_rate, u16 retraces) {
+    unsigned fps = 0;
+    if (tick_rate != 0) {
+        if (OS_TIMER_CLOCK != 0) fps = static_cast<unsigned>((OS_TIMER_CLOCK + tick_rate / 2) / tick_rate);
+    } else {
+        fps = 60 / (retraces == 0 ? 1 : retraces);
+    }
+    if (fps != 0) tww::application::report_target_fps(fps);
+}
 
 // ---- Run harness: milestones, traces and scripted input belong to SwitchWaker's test runs ------
 
