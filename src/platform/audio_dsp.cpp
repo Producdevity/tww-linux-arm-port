@@ -12,6 +12,7 @@
 
 #include "dolphin/dsp.h"
 #include "dolphin/os/OS.h"
+#include "JSystem/JAudio/JASAiCtrl.h"
 #include "JSystem/JAudio/JASDSPInterface.h"
 #include "JSystem/JAudio/dspproc.h"
 #include "JSystem/JAudio/dsptask.h"
@@ -25,6 +26,7 @@
 #include <cstring>
 #include <limits>
 #include <mutex>
+#include <string>
 #include <thread>
 
 static_assert(sizeof(JASystem::DSPInterface::DSPBuffer) == tww::platform::dsp::channel_bytes, "JAudio channel block size");
@@ -1071,6 +1073,70 @@ using namespace JASystem::DSPInterface;
 // The setup acknowledgement; commands run in order, so DsetupTable need not wait for it.
 void setup_callback(u16) {}
 
+// Development: TWW_AUDIO_DUMP=SECONDS writes the first SECONDS (at most 600) of what the AI plays,
+// each mixed DAC buffer, as TWW_CAPTURE_DIR/tww-audio.wav (32 kHz stereo PCM16).
+namespace {
+
+std::FILE* audio_dump = nullptr;
+u32 audio_dump_frames = 0, audio_dump_limit = 0;
+
+void write_le(std::FILE* file, u32 value, unsigned bytes) {
+    for (unsigned i = 0; i < bytes; ++i) std::fputc(int(value >> (8 * i) & 0xFF), file);
+}
+
+void write_wav_header(std::FILE* file, u32 frames) {
+    std::fseek(file, 0, SEEK_SET);
+    std::fwrite("RIFF", 1, 4, file);
+    write_le(file, 36 + frames * 4, 4);
+    std::fwrite("WAVEfmt ", 1, 8, file);
+    write_le(file, 16, 4);
+    write_le(file, 1, 2);
+    write_le(file, 2, 2);
+    write_le(file, 32000, 4);
+    write_le(file, 32000 * 4, 4);
+    write_le(file, 4, 2);
+    write_le(file, 16, 2);
+    std::fwrite("data", 1, 4, file);
+    write_le(file, frames * 4, 4);
+    std::fseek(file, 0, SEEK_END);
+}
+
+// The DAC buffer interleaves the right channel first.
+void dump_dac(s16* samples, u32 frames) {
+    if (!audio_dump || !samples) return;
+    starlet::os::host_allocation_scope host;
+    frames = std::min(frames, audio_dump_limit - audio_dump_frames);
+    for (u32 i = 0; i < frames; ++i) {
+        write_le(audio_dump, u16(samples[2 * i + 1]), 2);
+        write_le(audio_dump, u16(samples[2 * i]), 2);
+    }
+    audio_dump_frames += frames;
+    write_wav_header(audio_dump, audio_dump_frames);
+    std::fflush(audio_dump);
+    if (audio_dump_frames == audio_dump_limit) {
+        std::fclose(audio_dump);
+        audio_dump = nullptr;
+    }
+}
+
+void start_audio_dump() {
+    const char* seconds = std::getenv("TWW_AUDIO_DUMP");
+    const char* dir = std::getenv("TWW_CAPTURE_DIR");
+    if (!seconds || !dir) return;
+    starlet::os::host_allocation_scope host;
+    audio_dump_limit = u32(std::clamp(std::atoi(seconds), 1, 600)) * 32000;
+    const std::string path = std::string(dir) + "/tww-audio.wav";
+    audio_dump = std::fopen(path.c_str(), "wb");
+    if (!audio_dump) {
+        std::fprintf(stderr, "p2: audio dump: cannot write %s\n", path.c_str());
+        return;
+    }
+    write_wav_header(audio_dump, 0);
+    JASystem::Kernel::dacCallbackFunc = dump_dac;
+}
+
+}
+
 void DspBoot(DSPCallback callback) {
     if (booted) protocol_error("DspBoot called twice");
     if (!callback) protocol_error("DspBoot without a request callback");
@@ -1081,6 +1147,7 @@ void DspBoot(DSPCallback callback) {
     audio_task.req_cb = callback;
     booted = true;
     dsp_unit().start();
+    start_audio_dump();
 }
 
 BOOL Dsp_Running_Check() { return booted; }
