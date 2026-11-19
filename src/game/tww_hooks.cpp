@@ -68,7 +68,7 @@ void pc_fps60_view_end(void) {}
 
 // ---- Frame: one paint per game frame, paced by the VI as on the console ------------------------
 
-void pc_frame_begin(void) {}
+void pc_frame_begin(void) { tww_gx_arrays_frame_begin(); }
 void pc_frame_end(void) {}
 extern "C" void pc_frame_draw_end(void) {}
 extern "C" int pc_frame_split(void) { return 0; }
