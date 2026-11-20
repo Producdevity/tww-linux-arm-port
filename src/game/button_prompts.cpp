@@ -19,7 +19,7 @@ struct Icon {
 };
 enum Slot {
     slot_a, slot_b, slot_x, slot_y, slot_l, slot_r, slot_z, slot_start, slot_stick_l, slot_stick_r, slot_stick_r_down,
-    slot_stick_r_up, slot_z_badge, slot_count
+    slot_stick_r_up, slot_z_slot, slot_count
 };
 enum Shared { shared_stick, shared_stick_tilt_left, shared_count };
 
@@ -53,14 +53,15 @@ constexpr Glyph glyphs[] = {
     // zoom hint turns it over.
     {"font_09.bti", slot_stick_r, -1, own},
     {"font_09_02.bti", slot_stick_r_down, -1, own},
-    // The HUD's button letters and Z button (main_parts1.blo), and the sticks drawn upright.
+    // The HUD's button letters (main_parts1.blo), and the sticks drawn upright. The Z button's base
+    // carries its letter; it becomes the modern layout's Z slot (hud_layout.cpp).
     {"ba_a.bti", slot_a, -1, hud},
     {"ba_b.bti", slot_b, -1, hud},
     {"ba_x.bti", slot_x, -1, hud},
     {"ba_y.bti", slot_y, -1, hud},
     {"ba_r.bti", slot_r, -1, hud},
     {"ba_s.bti", slot_start, -1, hud},
-    {"ba_base_z.bti", slot_z_badge, -1, own},
+    {"ba_base_z.bti", slot_z_slot, -1, own},
     {"con_stick.bti", slot_stick_l, -1, own},
     {"c_stick.bti", slot_stick_r, -1, own},
 };
@@ -79,6 +80,9 @@ Entry entries[max_entries];
 int entry_count = 0, next_reused = 0;
 
 GXTexObj layout_objects[tww::options::button_layout_count - 1][slot_count];
+// The layout the HUD's panes were placed for when it loaded (tww_hud_layout), which the Z slot
+// follows until the next load; GameCube when it has the console's cluster.
+int hud_layout = tww::options::gamecube;
 GXTexObj shared_objects[shared_count];
 bool objects_ready = false;
 
@@ -136,17 +140,19 @@ void tww_prompt_note(const char* name, const ResTIMG* timg) {
 
 GXTexObj* tww_prompt_texture(const ResTIMG* timg, unsigned* flags) {
     const int layout = tww::options::button_layout();
-    if (layout == tww::options::gamecube || entry_count == 0) return nullptr;
+    if ((layout == tww::options::gamecube && hud_layout == tww::options::gamecube) || entry_count == 0) return nullptr;
     Entry* entry = find_entry(timg);
     if (!entry) return nullptr;
     if (std::memcmp(entry->fingerprint, timg, fingerprint_bytes) != 0) {
         forget(entry);
         return nullptr;
     }
-    if (!objects_ready) init_objects();
     const Glyph& glyph = glyphs[entry->glyph];
+    const int drawn = glyph.slot == slot_z_slot ? hud_layout : layout;
+    if (drawn == tww::options::gamecube) return nullptr;
+    if (!objects_ready) init_objects();
     if (flags) *flags = glyph.flags;
-    return glyph.slot >= 0 ? &layout_objects[layout - 1][glyph.slot] : &shared_objects[glyph.shared];
+    return glyph.slot >= 0 ? &layout_objects[drawn - 1][glyph.slot] : &shared_objects[glyph.shared];
 }
 
 namespace {
@@ -247,3 +253,5 @@ const ResTIMG* tww_prompt_camera_hint(const ResTIMG* timg) {
     hint_copy[0x1F] = hint_header;
     return reinterpret_cast<const ResTIMG*>(hint_copy);
 }
+
+void tww_prompt_hud_placed(int layout) { hud_layout = layout; }

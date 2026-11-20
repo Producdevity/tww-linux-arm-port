@@ -23,3 +23,10 @@ GXTexObj* tww_prompt_texture(const ResTIMG* timg, unsigned* flags);
 // map sets up when a stage loads: under another layout, a copy with the layout's right stick in the
 // C stick's place; `timg` itself under the GameCube's.
 const ResTIMG* tww_prompt_camera_hint(const ResTIMG* timg);
+
+class J2DScreen;
+// The HUD's button cluster (main_parts1.blo) just loaded: under another layout its panes move to that
+// controller's face buttons (src/game/hud_layout.cpp). Called before the meter records the panes.
+void tww_hud_layout(J2DScreen* main_parts1);
+// The layout the HUD's panes were placed for (hud_layout.cpp tells button_prompts.cpp).
+void tww_prompt_hud_placed(int layout);

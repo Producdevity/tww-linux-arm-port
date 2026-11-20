@@ -5,3 +5,4 @@
 0004-the-game-runs-on-starlet-s-guest-threads.patch
 0005-the-game-reports-its-frame-rate-to-the-port.patch
 0006-the-camera-and-button-prompts-follow-the-player-s-options.patch
+0007-the-hud-places-its-buttons-for-the-player-s-controller.patch

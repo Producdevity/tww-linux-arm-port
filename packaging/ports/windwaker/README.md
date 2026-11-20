@@ -55,8 +55,10 @@ Press Menu (the Guide button) to open the settings menu. Its Controls tab has:
   right turns right and up looks up, also in first-person views and while aiming. Turn an axis on to
   get the GameCube's direction back.
 - **Button icons**: GameCube, Xbox, PlayStation or Nintendo. Choose the layout printed on your
-  device's buttons; the HUD and messages then show those buttons. The camera hint below the HUD's
-  buttons changes when the next area loads.
+  device's buttons. Messages and menus then show those buttons, and the HUD lays its buttons out
+  like your device's: the four face buttons in a diamond with the trigger and right shoulder above
+  them, each action on the button that performs it. The HUD's layout and its camera hint change when
+  the next area loads.
 
 ## Notes
 

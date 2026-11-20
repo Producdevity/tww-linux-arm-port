@@ -1,0 +1,18 @@
+--- a/src/d/d_meter.cpp
++++ b/src/d/d_meter.cpp
+@@ -9,6 +9,7 @@
+ #include "pc/game_hooks.h" // dMeter_pc*: the widescreen HUD (pc_meter_hooks.cpp)
+ #endif
+ #include "d/d_meter.h"
++#include "tww_button_prompts.h"
+ #include "JSystem/J2DGraph/J2DOrthoGraph.h"
+ #include "JSystem/J2DGraph/J2DScreen.h"
+ #include "JSystem/JKernel/JKRExpHeap.h" // IWYU pragma: keep
+@@ -7846,6 +7847,7 @@
+     sMainParts1 = new MyScreen();
+     JUT_ASSERT(VERSION_SELECT(13177, 13359, 13480, 13479), sMainParts1 != NULL);
+     sMainParts1->set("main_parts1.blo", dComIfGp_getMenuArchive());
++    tww_hud_layout(sMainParts1);
+ 
+     sMainParts2 = new J2DScreen();
+     JUT_ASSERT(VERSION_SELECT(13181, 13363, 13484, 13483), sMainParts2 != NULL);

@@ -88,12 +88,22 @@ int main() {
 
     tww_prompt_texture(&b_letter, &flags);
     check(flags == (TWW_PROMPT_OWN_COLOURS | TWW_PROMPT_HUD_LETTER), "HUD letters are opaque in their own colours");
+    tww_prompt_hud_placed(tww::options::gamecube);
+    check(!tww_prompt_texture(&z, nullptr), "the GameCube cluster keeps its Z button");
+    tww_prompt_hud_placed(tww::options::xbox);
     if (GXTexObj* zobj = tww_prompt_texture(&z, nullptr)) {
         const Texture t = texture(zobj);
-        check(t.width == 128 && t.height == 64, "the Z badge fills the HUD's 48x32 pane at 128x64");
+        check(t.width == 64 && t.height == 64, "the modern HUD's Z slot is a 64x64 icon");
+        const Rgba centre = pixel(t, 40, 40), corner = pixel(t, 63, 63);
+        check(centre.a > 60 && centre.a < 140 && centre.r < 20, "the Z slot's disc is the dark button base");
+        check(corner.a == 0, "the Z slot is round");
     } else {
-        check(false, "the Z badge is replaced");
+        check(false, "the modern HUD's Z slot is replaced");
     }
+    tww::options::set_button_layout(tww::options::gamecube);
+    check(tww_prompt_texture(&z, nullptr) != nullptr, "the Z slot stays until the HUD is placed again");
+    check(!tww_prompt_texture(&a, nullptr), "the letters follow the option at once");
+    tww::options::set_button_layout(tww::options::xbox);
 
     GXTexObj* xbox_stick = tww_prompt_texture(&stick, &flags);
     check(xbox_stick && flags == 0, "turned sticks keep the game's tint");

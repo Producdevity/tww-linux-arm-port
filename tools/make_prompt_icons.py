@@ -31,14 +31,13 @@ SHARED = ('generic_stick', 'generic_stick_left')
 
 ICON = 64            # square icons: 64x64 with mipmaps down to 8x8
 ICON_MARGIN = 2
-# The HUD's Z button (main_parts1.blo pane 'baz'): a 48x32 pane rotated 315 degrees, which shows its
-# x axis pointing right and down. The badge is a pill filling the pane with the Z icon upright inside.
-BADGE_W, BADGE_H = 128, 64
-PANE_W, PANE_H = 48.0, 32.0
-PANE_TURN = math.radians(45.0)
-BADGE_ICON = 22.0    # screen pixels: the largest upright square inside the turned pane
-PILL_FILL = (40, 40, 48, 210)
-PILL_EDGE = (235, 235, 240, 255)
+# The modern HUD's Z slot (src/game/hud_layout.cpp: pane 'baz', a 38-pixel button): a black disc at
+# the alpha the HUD gives its other buttons' bases (100), with the Z icon centred 8 pixels left of and
+# above the button's centre, 22 pixels wide (shoulder icons carry more text than the face buttons').
+SLOT_BUTTON = 38.0
+SLOT_DISC_ALPHA = 100
+SLOT_ICON_OFFSET = (-8.0, -8.0)
+SLOT_ICON = 22.0
 
 
 def read_png(path):
@@ -158,32 +157,26 @@ def over(top, bottom):
     return [top[c] + bottom[c] * (1 - top[3] / 255.0) for c in range(4)]
 
 
-def badge(image):
-    """The Z badge in pane space: a pill with the icon upright on screen, 4x4 supersampled."""
+def z_slot(image):
+    """The Z slot in a 64x64 texture, 4x4 supersampled."""
+    scale = ICON / SLOT_BUTTON
     icon = fit(image, ICON, 0)
-    cos, sin = math.cos(PANE_TURN), math.sin(PANE_TURN)
-    radius, reach = PANE_H / 2, PANE_W / 2 - PANE_H / 2
-    edge = 1.5
+    size = SLOT_ICON * scale
+    left = ICON / 2 + SLOT_ICON_OFFSET[0] * scale - size / 2
+    top = ICON / 2 + SLOT_ICON_OFFSET[1] * scale - size / 2
     out = []
-    for ty in range(BADGE_H):
-        for tx in range(BADGE_W):
+    for ty in range(ICON):
+        for tx in range(ICON):
             acc = [0.0] * 4
             for sy in range(4):
                 for sx in range(4):
-                    px = (tx + (sx + 0.5) / 4) * PANE_W / BADGE_W - PANE_W / 2
-                    py = (ty + (sy + 0.5) / 4) * PANE_H / BADGE_H - PANE_H / 2
-                    d = math.hypot(max(abs(px) - reach, 0.0), py)
-                    color = [0.0] * 4
-                    if d <= radius:
-                        base = PILL_EDGE if d > radius - edge else PILL_FILL
-                        color = [base[c] * base[3] / 255.0 for c in range(3)] + [float(base[3])]
-                    qx, qy = px * cos - py * sin, px * sin + py * cos
-                    u, v = (qx / BADGE_ICON + 0.5) * ICON, (qy / BADGE_ICON + 0.5) * ICON
-                    color = over(sample(icon, u, v), color)
+                    x, y = tx + (sx + 0.5) / 4, ty + (sy + 0.5) / 4
+                    color = [0.0, 0.0, 0.0, float(SLOT_DISC_ALPHA)] if math.hypot(x - ICON / 2, y - ICON / 2) <= ICON / 2 - 1 else [0.0] * 4
+                    color = over(sample(icon, (x - left) / size * ICON, (y - top) / size * ICON), color)
                     for c in range(4):
                         acc[c] += color[c] / 16
             out.append(tuple(acc))
-    return BADGE_W, BADGE_H, out
+    return ICON, ICON, out
 
 
 def halve(image):
@@ -251,7 +244,7 @@ def main():
             sys.exit(f'{layout}: {len(files)} icons for {len(SLOTS)} slots')
         for slot, name in zip(SLOTS, files):
             textures.append((f'{layout}_{slot}', fit(load(name), ICON, ICON_MARGIN)))
-        textures.append((f'{layout}_z_badge', badge(load(files[SLOTS.index('z')]))))
+        textures.append((f'{layout}_z_slot', z_slot(load(files[SLOTS.index('z')]))))
     for name in SHARED:
         textures.append((name, fit(load(name), ICON, ICON_MARGIN)))
 
@@ -265,7 +258,7 @@ def main():
     lines.append('')
     rows = []
     for layout, _ in LAYOUTS:
-        rows.append('    {' + ', '.join(f'{layout}_{slot}_icon' for slot in SLOTS + ('z_badge',)) + '},')
+        rows.append('    {' + ', '.join(f'{layout}_{slot}_icon' for slot in SLOTS + ('z_slot',)) + '},')
     lines.append('constexpr Icon layout_icons[][slot_count] = {')
     lines += rows
     lines.append('};')
@@ -275,7 +268,7 @@ def main():
         f.write('\n'.join(lines) + '\n')
 
     if args.preview:
-        cell = BADGE_W + 8
+        cell = ICON + 8
         columns = len(SLOTS) + 1
         sheet_w, sheet_h = cell * columns, (ICON + 8) * (len(LAYOUTS) + 1)
         sheet = [bytearray([90, 110, 140, 255] * sheet_w) for _ in range(sheet_h)]
