@@ -17,6 +17,8 @@ code keeps in `main.dol` and its modules are read from the extracted disc at sta
   configuration and resource index headers.
 - `third_party/starlet`: Starlet, pinned.
 - `third_party/sbc-port-overlay`: the settings menu and performance overlay, pinned.
+- `third_party/kenney-input-prompts`: the controller icons the button-icon option draws, from
+  Kenney's Input Prompts (CC0); `tools/make_prompt_icons.py` converts them to GX textures at build time.
 - `patches/tww`: the patch series applied to a generated copy of the game tree by
   `tools/prepare_tww.py`.
 - `src/platform`: console services besides Starlet's modules (memory, the DSP, the asset loader).
@@ -55,5 +57,5 @@ the packager names the zip `windwaker-no-pgo.zip`.
 ## Licenses
 
 This project is licensed under the GNU General Public License v3.0; see [LICENSE](LICENSE).
-SwitchWaker is MIT, the decompilation CC0-1.0 and Starlet GPL-3.0; see
-[third-party notices](THIRD_PARTY_NOTICES.md).
+SwitchWaker is MIT, the decompilation CC0-1.0, Starlet GPL-3.0 and Kenney's Input Prompts
+CC0-1.0; see [third-party notices](THIRD_PARTY_NOTICES.md).

@@ -1,0 +1,182 @@
+--- a/src/d/d_camera.cpp
++++ b/src/d/d_camera.cpp
+@@ -76,10 +76,13 @@
+     return v > 1.0f ? 1.0f : v < -1.0f ? -1.0f : v;
+ }
+ 
++extern void tww_camera_aim_cstick(f32* x, f32* y);
++
+ static void dCamera_aimStick(int padId, bool zoom, f32* x, f32* y) {
+     if (pc_aim_right_stick()) {
+-        const f32 cx = CPad_GET_SUBSTICK_POS_X(padId);
+-        const f32 cy = zoom ? 0.0f : CPad_GET_SUBSTICK_POS_Y(padId);
++        f32 cx = CPad_GET_SUBSTICK_POS_X(padId);
++        f32 cy = zoom ? 0.0f : CPad_GET_SUBSTICK_POS_Y(padId);
++        tww_camera_aim_cstick(&cx, &cy);
+         if (!dCamera_aimLatch[padId & 3]) {
+             dCamera_aimLatch[padId & 3] = CPad_GET_SUBSTICK_VALUE(padId) < 0.1f;
+         } else {
+--- a/src/d/d_map.cpp
++++ b/src/d/d_map.cpp
+@@ -8,6 +8,7 @@
+ #include "pc/pc_aspect.h"
+ #endif
+ #include "d/d_map.h"
++#include "tww_button_prompts.h"
+ #include "d/actor/d_a_agb.h"
+ #include "d/d_com_inf_game.h"
+ #include "d/d_door.h"
+@@ -1384,6 +1385,7 @@
+     mIconFreeTex.init(1, &mIconFreeTexture);
+     timg = static_cast<ResTIMG*>(dComIfG_getObjectRes("Always", dRes_INDEX_ALWAYS_BTI_CAMERA_SELF_e));
+     JUT_ASSERT(VERSION_SELECT(3644, 3473, 3489, 3489), timg != NULL);
++    timg = const_cast<ResTIMG*>(tww_prompt_camera_hint(timg));
+     mIconSelfTexture.init(timg, 10, (GXColor){255, 222, 255, 255});
+     mIconSelfTexture.field_0x0 = 1;
+     mIconSelfTexture.setScroll(0.0f, 0.0f, 1.0f, 1.0f);
+--- a/src/JSystem/JUtility/JUTResource.cpp
++++ b/src/JSystem/JUtility/JUTResource.cpp
+@@ -9,6 +9,7 @@
+ #include "JSystem/JKernel/JKRArchive.h"
+ #include "JSystem/JSupport/JSUInputStream.h"
+ #include "dolphin/types.h"
++#include "tww_button_prompts.h"
+ 
+ /* 802C12DC-802C1384       .text getResource__15JUTResReferenceFP14JSUInputStreamUlP10JKRArchive */
+ void* JUTResReference::getResource(JSUInputStream* stream, u32 resType, JKRArchive* archive) {
+@@ -40,5 +41,8 @@
+         break;
+     }
+ 
++    if (resType == 'TIMG' && mType != RESTYPE_Unk1) {
++        tww_prompt_note(mName, (const ResTIMG*)res);
++    }
+     return res;
+ }
+--- a/include/JSystem/J2DGraph/J2DPicture.h
++++ b/include/JSystem/J2DGraph/J2DPicture.h
+@@ -5,6 +5,7 @@
+ #include "JSystem/JUtility/JUTTexture.h"
+ #include "JSystem/JUtility/TColor.h"
+ #include "dolphin/gx/GX.h"
++#include "tww_button_prompts.h"
+ 
+ class JKRArchive;
+ class JUTTexture;
+@@ -123,7 +124,13 @@
+     void setTumble(bool v) {} // untested { mFlag = (mFlag & ~0x04) | (v << 2); }
+     bool isTumble() const { return mFlag & 0x04; }
+ 
+-    void load(u8 i) { mpTexture[i]->load((GXTexMapID)i); }
++    void load(u8 i) {
++        if (GXTexObj* prompt = tww_prompt_texture(mpTexture[i]->getTexInfo(), NULL)) {
++            GXLoadTexObj(prompt, (GXTexMapID)i);
++            return;
++        }
++        mpTexture[i]->load((GXTexMapID)i);
++    }
+ 
+     void getCornerColor(J2DPicture::TCornerColor& rColor) const {
+         rColor.corner0 = mCornerColor[0];
+--- a/src/JSystem/J2DGraph/J2DPicture.cpp
++++ b/src/JSystem/J2DGraph/J2DPicture.cpp
+@@ -12,6 +12,7 @@
+ #include "JSystem/JUtility/JUTPalette.h"
+ #include "JSystem/JUtility/JUTTexture.h"
+ #include "dolphin/types.h"
++#include "tww_button_prompts.h"
+ 
+ /* 802D2D94-802D2E1C       .text __ct__10J2DPictureFv */
+ J2DPicture::J2DPicture() {
+@@ -183,7 +184,9 @@
+ 
+ /* 802D3A08-802D3A68       .text insert__10J2DPictureFPCcUcf */
+ bool J2DPicture::insert(const char* name, u8 idx, f32 param_3) {
+-    return insert((ResTIMG*)JKRGetNameResource(name, NULL), idx, param_3);
++    ResTIMG* timg = (ResTIMG*)JKRGetNameResource(name, NULL);
++    tww_prompt_note(name, timg);
++    return insert(timg, idx, param_3);
+ }
+ 
+ /* 802D3A68-802D3B78       .text remove__10J2DPictureFUc */
+@@ -219,7 +222,9 @@
+ 
+ /* 802D3C34-802D3C84       .text changeTexture__10J2DPictureFPCcUc */
+ const ResTIMG * J2DPicture::changeTexture(const char* name, u8 param_2) {
+-    return changeTexture((ResTIMG*)JKRGetNameResource(name, NULL), param_2);
++    ResTIMG* timg = (ResTIMG*)JKRGetNameResource(name, NULL);
++    tww_prompt_note(name, timg);
++    return changeTexture(timg, param_2);
+ }
+ 
+ /* 802D3C84-802D3CEC       .text drawSelf__10J2DPictureFff */
+@@ -493,12 +498,27 @@
+ /* 802D4B3C-802D4F44       .text setTevMode__10J2DPictureFv */
+ void J2DPicture::setTevMode() {
+     u8 i;
++    // Button prompts: replaced glyphs carry alpha; when every texture is one and one has its own
++    // colours, the black and white tint is skipped unless it is a black silhouette (a shadow).
++    u32 prompts = 0;
++    bool ownColours = false, hudLetter = false;
++    for (i = 0; i < mNumTexture; i++) {
++        unsigned flags = 0;
++        if (tww_prompt_texture(mpTexture[i]->getTexInfo(), &flags)) {
++            prompts |= 1 << i;
++            ownColours |= (flags & TWW_PROMPT_OWN_COLOURS) != 0;
++            hudLetter |= (flags & TWW_PROMPT_HUD_LETTER) != 0;
++        }
++    }
++    const bool silhouette = (mColorBlack.r | mColorBlack.g | mColorBlack.b | mColorWhite.r | mColorWhite.g |
++                             mColorWhite.b) == 0;
++    const bool untinted = mNumTexture != 0 && prompts == (1u << mNumTexture) - 1 && ownColours && (hudLetter || !silhouette);
+     for (i = 0; i < mNumTexture; i++) {
+         GXSetTevOrder(GXTevStageID(i), GXTexCoordID(i), GXTexMapID(i), GX_COLOR_NULL);
+     }
+     GXSetTevColor(GX_TEVREG2, JUtility::TColor());
+     GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_TEXC, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO);
+-    if (mpTexture[0]->getTransparency()) {
++    if ((prompts & 1) || mpTexture[0]->getTransparency()) {
+         GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_TEXA, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO);
+     } else {
+         GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_A2, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO);
+@@ -511,7 +531,7 @@
+         GXSetTevKColorSel(GXTevStageID(i), GXTevKColorSel(0x20 - i * 4));
+         GXSetTevKAlphaSel(GXTevStageID(i), GXTevKAlphaSel(0x22 - i * 4));
+         GXSetTevColorIn(GXTevStageID(i), GX_CC_CPREV, GX_CC_TEXC, GX_CC_KONST, GX_CC_ZERO);
+-        if (mpTexture[i]->getTransparency()) {
++        if ((prompts >> i & 1) || mpTexture[i]->getTransparency()) {
+             GXSetTevAlphaIn(GXTevStageID(i), GX_CA_APREV, GX_CA_TEXA, GX_CA_KONST, GX_CA_ZERO);
+         } else {
+             GXSetTevAlphaIn(GXTevStageID(i), GX_CA_APREV, GX_CA_A2, GX_CA_KONST, GX_CA_ZERO);
+@@ -519,7 +539,7 @@
+         GXSetTevColorOp(GXTevStageID(i), GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+         GXSetTevAlphaOp(GXTevStageID(i), GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+     }
+-    if (mColorBlack != 0 || mColorWhite != 0xffffffff) {
++    if (!untinted && (mColorBlack != 0 || mColorWhite != 0xffffffff)) {
+         GXSetTevOrder(GXTevStageID(i), GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR_NULL);
+         GXSetTevColor(GX_TEVREG0, mColorBlack);
+         GXSetTevColor(GX_TEVREG1, mColorWhite);
+@@ -593,11 +613,17 @@
+     param_1[2] = mCornerColor[2];
+     param_1[3] = mCornerColor[3];
+ 
+-    if (mDrawAlpha == 0xff) {
++    u32 drawAlpha = mDrawAlpha;
++    unsigned flags = 0;
++    if (mNumTexture != 0 && tww_prompt_texture(mpTexture[0]->getTexInfo(), &flags) && (flags & TWW_PROMPT_HUD_LETTER)) {
++        // main_parts1.blo draws the A, B and R letters at alpha 150 over their buttons.
++        drawAlpha = drawAlpha * 0xff / 150 > 0xff ? 0xff : drawAlpha * 0xff / 150;
++    }
++    if (drawAlpha == 0xff) {
+         return;
+     }
+-    param_1[0].a = (param_1[0].a * mDrawAlpha) / 0xff;
+-    param_1[1].a = (param_1[1].a * mDrawAlpha) / 0xff;
+-    param_1[2].a = (param_1[2].a * mDrawAlpha) / 0xff;
+-    param_1[3].a = (param_1[3].a * mDrawAlpha) / 0xff;
++    param_1[0].a = (param_1[0].a * drawAlpha) / 0xff;
++    param_1[1].a = (param_1[1].a * drawAlpha) / 0xff;
++    param_1[2].a = (param_1[2].a * drawAlpha) / 0xff;
++    param_1[3].a = (param_1[3].a * drawAlpha) / 0xff;
+ }

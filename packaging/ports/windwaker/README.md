@@ -47,6 +47,17 @@ left.
 | Start | Start |
 | Select + Start | Exit and save the memory card |
 
+## Options
+
+Press Menu (the Guide button) to open the settings menu. Its Controls tab has:
+
+- **Invert camera X** and **Invert camera Y**: the right stick turns the view as in modern games,
+  right turns right and up looks up, also in first-person views and while aiming. Turn an axis on to
+  get the GameCube's direction back.
+- **Button icons**: GameCube, Xbox, PlayStation or Nintendo. Choose the layout printed on your
+  device's buttons; the HUD and messages then show those buttons. The camera hint below the HUD's
+  buttons changes when the next area loads.
+
 ## Notes
 
 - Requires OpenGL ES 3.1 and glibc 2.30 or newer.
@@ -57,3 +68,4 @@ left.
 - The zeldaret/tww decompilation and snrubrm's fork (CC0).
 - SwitchWaker (MIT) by Pulpparty, depende3000 and its contributors.
 - Starlet (GPL-3.0). RVZ decompression: zstd (BSD).
+- Button icons: [Kenney](https://kenney.nl)'s Input Prompts (CC0).

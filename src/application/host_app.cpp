@@ -3,6 +3,7 @@
 // the guest CPU.
 #include "application/host_app.hpp"
 #include "game/game_heap.hpp"
+#include "game/player_options.hpp"
 #include "platform/assets.hpp"
 #include "platform/memory.hpp"
 #include "platform/sdk_layout.hpp"
@@ -96,6 +97,66 @@ bool active = false;
 
 void* resolve(const char* name, void*) { return SDL_GL_GetProcAddress(name); }
 
+spo_result set_invert_x(spo_id, int32_t value, void*) {
+    tww::options::set_camera_invert_x(value != 0);
+    return SPO_OK;
+}
+spo_result set_invert_y(spo_id, int32_t value, void*) {
+    tww::options::set_camera_invert_y(value != 0);
+    return SPO_OK;
+}
+spo_result set_button_layout(spo_id, int32_t value, void*) {
+    if (value < 0 || value >= tww::options::button_layout_count) return SPO_REJECTED;
+    tww::options::set_button_layout(value);
+    return SPO_OK;
+}
+
+// The player's options (game/player_options.hpp), saved with the overlay's settings in
+// [port.controls]. Registering applies the saved values.
+void register_options() {
+    spo_page_desc page{};
+    page.struct_size = sizeof page;
+    page.key = "controls";
+    page.label = "Controls";
+    spo_id page_id = 0;
+    if (spo_register_page(&page, &page_id) != SPO_OK) {
+        std::printf("Overlay: no Controls page (%d)\n", int(spo_last_error()));
+        return;
+    }
+    static const char* const layouts[] = {"GameCube", "Xbox", "PlayStation", "Nintendo"};
+    static_assert(sizeof layouts / sizeof layouts[0] == tww::options::button_layout_count);
+    struct Row {
+        spo_option_type type;
+        const char *key, *label, *help;
+        spo_change_fn change;
+    };
+    const Row rows[] = {
+        {SPO_TOGGLE, "camera_invert_x", "Invert camera X", "Right stick left/right turns the view the other way (GameCube)",
+         set_invert_x},
+        {SPO_TOGGLE, "camera_invert_y", "Invert camera Y", "Right stick up/down turns the view the other way", set_invert_y},
+        {SPO_CHOICE, "button_icons", "Button icons", "Controller the HUD and messages show buttons for", set_button_layout},
+    };
+    for (const Row& row : rows) {
+        spo_option_desc option{};
+        option.struct_size = sizeof option;
+        option.page = page_id;
+        option.type = row.type;
+        option.key = row.key;
+        option.label = row.label;
+        option.help = row.help;
+        option.maximum = row.type == SPO_CHOICE ? tww::options::button_layout_count - 1 : 1;
+        option.step = 1;
+        if (row.type == SPO_CHOICE) {
+            option.choices = layouts;
+            option.choice_count = tww::options::button_layout_count;
+        }
+        option.on_change = row.change;
+        spo_id id = 0;
+        if (spo_register_option(&option, &id) != SPO_OK)
+            std::printf("Overlay: option %s not registered (%d)\n", row.key, int(spo_last_error()));
+    }
+}
+
 // The GL context current on the calling thread.
 void init() {
     mkdir("conf", 0755);
@@ -108,7 +169,11 @@ void init() {
     config.port_version = tww_port_version;
     const spo_result result = spo_init(&config);
     active = result == SPO_OK;
-    if (!active) std::printf("Overlay: unavailable (%d)\n", int(result));
+    if (!active) {
+        std::printf("Overlay: unavailable (%d)\n", int(result));
+        return;
+    }
+    register_options();
 }
 void handle(const SDL_Event& event) {
     if (!active) return;

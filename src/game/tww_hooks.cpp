@@ -1,7 +1,8 @@
 // The hooks SwitchWaker's game tree calls, for this port: its options keep the console's behaviour
-// (4:3, 30 fps, no quality-of-life changes), its run harness and Aurora frame work have nothing to
+// (4:3, 30 fps, no quality-of-life changes) apart from the player's camera options, its run harness and Aurora frame work have nothing to
 // do, and the hardware paths it replaced for Aurora go back to the console's (Starlet models them).
 #include "application/host_app.hpp"
+#include "game/player_options.hpp"
 #include "d/dolzel.h" // IWYU pragma: keep
 #include "pc/game_hooks.h"
 #include "pc/pc_aspect.h"
@@ -24,12 +25,24 @@ int pc_qol_fast_sail(void) { return 0; }
 int pc_aspect(void) { return 0; }
 float pc_aspect_ratio(void) { return 4.0f / 3.0f; }
 float pc_aspect_t(void) { return 0.0f; }
-int pc_camera_invert_x(void) { return 0; }
-int pc_camera_invert_y(void) { return 0; }
 int pc_camera_override(float*, float*) { return 0; }
 int pc_camera_shake(void) { return 1; }
+
+// ---- The right stick's camera directions (player_options.hpp) --------------------------------
+// The free camera (dCamera_c::manualCamera) orbits towards the C stick, so pushing right turns the
+// view left; its tilt already looks up on up. pc_camera_invert_* flip the stick from the console's
+// directions, so a modern horizontal axis is the console's inverted.
+int pc_camera_invert_x(void) { return tww::options::camera_invert_x() ? 0 : 1; }
+int pc_camera_invert_y(void) { return tww::options::camera_invert_y() ? 1 : 0; }
+// First-person views and aiming: the right stick aims too (the console aims with the control stick
+// alone, up aiming down); its directions follow the camera options, the control stick keeps the
+// console's.
+int pc_aim_right_stick(void) { return 1; }
 int pc_aim_invert_y(void) { return 0; }
-int pc_aim_right_stick(void) { return 0; }
+void tww_camera_aim_cstick(f32* x, f32* y) {
+    if (tww::options::camera_invert_x()) *x = -*x;
+    if (!tww::options::camera_invert_y()) *y = -*y;
+}
 void pc_aim_gyro_reset(void) {}
 int pc_aim_gyro_turn(int, float*, float*) { return 0; }
 int pc_dof_enabled(void) { return 1; }

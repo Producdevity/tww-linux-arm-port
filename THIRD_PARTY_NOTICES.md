@@ -43,3 +43,11 @@ in `third_party/sbc-port-overlay`, under the MIT license. The PortMaster package
 `windwaker-setup` links Starlet's disc module, which links the Zstandard decompressor
 (https://github.com/facebook/zstd) under its BSD license (`third_party/zstd/LICENSE` of the Starlet
 tree).
+
+## Kenney Input Prompts
+
+`third_party/kenney-input-prompts` holds the controller icons the Button icons option draws: 38
+unmodified 128-pixel images from Kenney's Input Prompts 1.5A (https://kenney.nl/assets/input-prompts),
+dedicated to the public domain under CC0 1.0 (`third_party/kenney-input-prompts/License.txt`). The
+build converts them into the executable. The PortMaster package ships the license as
+`licenses/LICENSE.kenney-input-prompts.txt`.

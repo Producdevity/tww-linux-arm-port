@@ -74,3 +74,16 @@ target_include_directories(tww_game PRIVATE "${CMAKE_SOURCE_DIR}/src")
 target_link_libraries(tww_game PUBLIC starlet::os)
 target_sources(tww_game PRIVATE ${tww_switchwaker_hooks} ${tww_port_hooks}
   "${TWW_SWITCHWAKER}/src/helpers/offset_ptr.cpp" "${CMAKE_SOURCE_DIR}/src/compat/sdk_layout_game.cpp")
+
+# The button prompt icons src/game/button_prompts.cpp draws: Kenney's PNGs (CC0) as GX textures.
+set(tww_prompt_dir "${CMAKE_SOURCE_DIR}/third_party/kenney-input-prompts")
+file(GLOB tww_prompt_pngs CONFIGURE_DEPENDS "${tww_prompt_dir}/*.png")
+set(tww_prompt_icons "${CMAKE_BINARY_DIR}/generated/prompt_icons.inc")
+add_custom_command(OUTPUT "${tww_prompt_icons}"
+  COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_SOURCE_DIR}/tools/make_prompt_icons.py"
+    --icons "${tww_prompt_dir}" --output "${tww_prompt_icons}"
+  DEPENDS "${CMAKE_SOURCE_DIR}/tools/make_prompt_icons.py" ${tww_prompt_pngs}
+  COMMENT "Converting the button prompt icons" VERBATIM)
+add_custom_target(tww_prompt_icons DEPENDS "${tww_prompt_icons}")
+add_dependencies(tww_game tww_prompt_icons)
+target_include_directories(tww_game PRIVATE "${CMAKE_BINARY_DIR}/generated")
