@@ -57,8 +57,9 @@ Press Menu (the Guide button) to open the settings menu. Its Controls tab has:
 - **Button icons**: GameCube, Xbox, PlayStation or Nintendo. Choose the layout printed on your
   device's buttons. Messages and menus then show those buttons, and the HUD lays its buttons out
   like your device's: the four face buttons in a diamond with the trigger and right shoulder above
-  them, each action on the button that performs it. The HUD's layout and its camera hint change when
-  the next area loads.
+  them, each action on the button that performs it. The buttons keep the game's look: green for the
+  main action, red for the sword, grey for items, purple for the trigger, with your buttons' letters.
+  The HUD's layout and its camera hint change when the next area loads.
 
 ## Notes
 

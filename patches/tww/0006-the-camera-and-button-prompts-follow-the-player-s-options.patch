@@ -110,25 +110,24 @@
  }
  
  /* 802D3C84-802D3CEC       .text drawSelf__10J2DPictureFff */
-@@ -493,12 +498,27 @@
+@@ -493,12 +498,26 @@
  /* 802D4B3C-802D4F44       .text setTevMode__10J2DPictureFv */
  void J2DPicture::setTevMode() {
      u8 i;
 +    // Button prompts: replaced glyphs carry alpha; when every texture is one and one has its own
 +    // colours, the black and white tint is skipped unless it is a black silhouette (a shadow).
 +    u32 prompts = 0;
-+    bool ownColours = false, hudLetter = false;
++    bool ownColours = false;
 +    for (i = 0; i < mNumTexture; i++) {
 +        unsigned flags = 0;
 +        if (tww_prompt_texture(mpTexture[i]->getTexInfo(), &flags)) {
 +            prompts |= 1 << i;
 +            ownColours |= (flags & TWW_PROMPT_OWN_COLOURS) != 0;
-+            hudLetter |= (flags & TWW_PROMPT_HUD_LETTER) != 0;
 +        }
 +    }
 +    const bool silhouette = (mColorBlack.r | mColorBlack.g | mColorBlack.b | mColorWhite.r | mColorWhite.g |
 +                             mColorWhite.b) == 0;
-+    const bool untinted = mNumTexture != 0 && prompts == (1u << mNumTexture) - 1 && ownColours && (hudLetter || !silhouette);
++    const bool untinted = mNumTexture != 0 && prompts == (1u << mNumTexture) - 1 && ownColours && !silhouette;
      for (i = 0; i < mNumTexture; i++) {
          GXSetTevOrder(GXTevStageID(i), GXTexCoordID(i), GXTexMapID(i), GX_COLOR_NULL);
      }
@@ -139,7 +138,7 @@
          GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_TEXA, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO);
      } else {
          GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_A2, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO);
-@@ -511,7 +531,7 @@
+@@ -511,7 +530,7 @@
          GXSetTevKColorSel(GXTevStageID(i), GXTevKColorSel(0x20 - i * 4));
          GXSetTevKAlphaSel(GXTevStageID(i), GXTevKAlphaSel(0x22 - i * 4));
          GXSetTevColorIn(GXTevStageID(i), GX_CC_CPREV, GX_CC_TEXC, GX_CC_KONST, GX_CC_ZERO);
@@ -148,7 +147,7 @@
              GXSetTevAlphaIn(GXTevStageID(i), GX_CA_APREV, GX_CA_TEXA, GX_CA_KONST, GX_CA_ZERO);
          } else {
              GXSetTevAlphaIn(GXTevStageID(i), GX_CA_APREV, GX_CA_A2, GX_CA_KONST, GX_CA_ZERO);
-@@ -519,7 +539,7 @@
+@@ -519,7 +538,7 @@
          GXSetTevColorOp(GXTevStageID(i), GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
          GXSetTevAlphaOp(GXTevStageID(i), GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
      }
@@ -157,26 +156,3 @@
          GXSetTevOrder(GXTevStageID(i), GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR_NULL);
          GXSetTevColor(GX_TEVREG0, mColorBlack);
          GXSetTevColor(GX_TEVREG1, mColorWhite);
-@@ -593,11 +613,17 @@
-     param_1[2] = mCornerColor[2];
-     param_1[3] = mCornerColor[3];
- 
--    if (mDrawAlpha == 0xff) {
-+    u32 drawAlpha = mDrawAlpha;
-+    unsigned flags = 0;
-+    if (mNumTexture != 0 && tww_prompt_texture(mpTexture[0]->getTexInfo(), &flags) && (flags & TWW_PROMPT_HUD_LETTER)) {
-+        // main_parts1.blo draws the A, B and R letters at alpha 150 over their buttons.
-+        drawAlpha = drawAlpha * 0xff / 150 > 0xff ? 0xff : drawAlpha * 0xff / 150;
-+    }
-+    if (drawAlpha == 0xff) {
-         return;
-     }
--    param_1[0].a = (param_1[0].a * mDrawAlpha) / 0xff;
--    param_1[1].a = (param_1[1].a * mDrawAlpha) / 0xff;
--    param_1[2].a = (param_1[2].a * mDrawAlpha) / 0xff;
--    param_1[3].a = (param_1[3].a * mDrawAlpha) / 0xff;
-+    param_1[0].a = (param_1[0].a * drawAlpha) / 0xff;
-+    param_1[1].a = (param_1[1].a * drawAlpha) / 0xff;
-+    param_1[2].a = (param_1[2].a * drawAlpha) / 0xff;
-+    param_1[3].a = (param_1[3].a * drawAlpha) / 0xff;
- }

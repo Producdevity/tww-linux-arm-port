@@ -86,22 +86,34 @@ int main() {
     check(flags == TWW_PROMPT_OWN_COLOURS, "message glyphs draw in their own colours");
     check(!tww_prompt_texture(&other, nullptr), "other textures are not replaced");
 
-    tww_prompt_texture(&b_letter, &flags);
-    check(flags == (TWW_PROMPT_OWN_COLOURS | TWW_PROMPT_HUD_LETTER), "HUD letters are opaque in their own colours");
+    flags = 99;
+    if (GXTexObj* letter = tww_prompt_texture(&b_letter, &flags)) {
+        const Texture t = texture(letter);
+        unsigned white = 0, dark = 0;
+        for (unsigned y = 0; y < t.height; ++y)
+            for (unsigned x = 0; x < t.width; ++x) {
+                const Rgba p = pixel(t, x, y);
+                white += p.a == 255 && p.r == 255 && p.g == 255 && p.b == 255;
+                dark += p.a > 100 && p.r < 60;
+            }
+        check(white > 300 && dark > 100, "HUD letters are white with a dark edge");
+        check(pixel(t, 0, 0).a == 0, "HUD letters have no button around them");
+    } else {
+        check(false, "Xbox: the HUD's B letter is replaced");
+    }
+    check(flags == 0, "HUD letters take the game's tint");
     tww_prompt_hud_placed(tww::options::gamecube);
     check(!tww_prompt_texture(&z, nullptr), "the GameCube cluster keeps its Z button");
     tww_prompt_hud_placed(tww::options::xbox);
     if (GXTexObj* zobj = tww_prompt_texture(&z, nullptr)) {
         const Texture t = texture(zobj);
-        check(t.width == 64 && t.height == 64, "the modern HUD's Z slot is a 64x64 icon");
-        const Rgba centre = pixel(t, 40, 40), corner = pixel(t, 63, 63);
-        check(centre.a > 60 && centre.a < 140 && centre.r < 20, "the Z slot's disc is the dark button base");
-        check(corner.a == 0, "the Z slot is round");
+        check(t.width == 64 && t.height == 64, "the modern HUD's Z letter is a 64x64 texture");
+        check(pixel(t, 0, 0).a == 0 && pixel(t, 63, 63).a == 0, "the Z letter has no button around it");
     } else {
-        check(false, "the modern HUD's Z slot is replaced");
+        check(false, "the modern HUD's Z letter is replaced");
     }
     tww::options::set_button_layout(tww::options::gamecube);
-    check(tww_prompt_texture(&z, nullptr) != nullptr, "the Z slot stays until the HUD is placed again");
+    check(tww_prompt_texture(&z, nullptr) != nullptr, "the Z letter stays until the HUD is placed again");
     check(!tww_prompt_texture(&a, nullptr), "the letters follow the option at once");
     tww::options::set_button_layout(tww::options::xbox);
 

@@ -19,7 +19,7 @@ struct Icon {
 };
 enum Slot {
     slot_a, slot_b, slot_x, slot_y, slot_l, slot_r, slot_z, slot_start, slot_stick_l, slot_stick_r, slot_stick_r_down,
-    slot_stick_r_up, slot_z_slot, slot_count
+    slot_stick_r_up, slot_letter_a, slot_letter_b, slot_letter_x, slot_letter_y, slot_letter_r, slot_letter_z, slot_count
 };
 enum Shared { shared_stick, shared_stick_tilt_left, shared_count };
 
@@ -33,7 +33,7 @@ struct Glyph {
     signed char slot, shared;
     unsigned char flags;
 };
-constexpr unsigned char own = TWW_PROMPT_OWN_COLOURS, hud = TWW_PROMPT_OWN_COLOURS | TWW_PROMPT_HUD_LETTER;
+constexpr unsigned char own = TWW_PROMPT_OWN_COLOURS;
 constexpr Glyph glyphs[] = {
     // Messages and menus (fopMsgM_buttonTex). font_12 is the flashing A.
     {"font_00.bti", slot_a, -1, own},
@@ -53,15 +53,16 @@ constexpr Glyph glyphs[] = {
     // zoom hint turns it over.
     {"font_09.bti", slot_stick_r, -1, own},
     {"font_09_02.bti", slot_stick_r_down, -1, own},
-    // The HUD's button letters (main_parts1.blo), and the sticks drawn upright. The Z button's base
-    // carries its letter; it becomes the modern layout's Z slot (hud_layout.cpp).
-    {"ba_a.bti", slot_a, -1, hud},
-    {"ba_b.bti", slot_b, -1, hud},
-    {"ba_x.bti", slot_x, -1, hud},
-    {"ba_y.bti", slot_y, -1, hud},
-    {"ba_r.bti", slot_r, -1, hud},
-    {"ba_s.bti", slot_start, -1, hud},
-    {"ba_base_z.bti", slot_z_slot, -1, own},
+    // The HUD's button letters (main_parts1.blo), white letters in the game's tint as the GameCube's,
+    // and the sticks drawn upright. The Z button's base carries its letter: the modern layouts draw
+    // their Z letter with it over the game's round button (hud_layout.cpp).
+    {"ba_a.bti", slot_letter_a, -1, 0},
+    {"ba_b.bti", slot_letter_b, -1, 0},
+    {"ba_x.bti", slot_letter_x, -1, 0},
+    {"ba_y.bti", slot_letter_y, -1, 0},
+    {"ba_r.bti", slot_letter_r, -1, 0},
+    {"ba_s.bti", slot_start, -1, own},
+    {"ba_base_z.bti", slot_letter_z, -1, 0},
     {"con_stick.bti", slot_stick_l, -1, own},
     {"c_stick.bti", slot_stick_r, -1, own},
 };
@@ -80,7 +81,7 @@ Entry entries[max_entries];
 int entry_count = 0, next_reused = 0;
 
 GXTexObj layout_objects[tww::options::button_layout_count - 1][slot_count];
-// The layout the HUD's panes were placed for when it loaded (tww_hud_layout), which the Z slot
+// The layout the HUD's panes were placed for when it loaded (tww_hud_layout), which the Z letter
 // follows until the next load; GameCube when it has the console's cluster.
 int hud_layout = tww::options::gamecube;
 GXTexObj shared_objects[shared_count];
@@ -148,7 +149,7 @@ GXTexObj* tww_prompt_texture(const ResTIMG* timg, unsigned* flags) {
         return nullptr;
     }
     const Glyph& glyph = glyphs[entry->glyph];
-    const int drawn = glyph.slot == slot_z_slot ? hud_layout : layout;
+    const int drawn = glyph.slot == slot_letter_z ? hud_layout : layout;
     if (drawn == tww::options::gamecube) return nullptr;
     if (!objects_ready) init_objects();
     if (flags) *flags = glyph.flags;

@@ -31,13 +31,15 @@ SHARED = ('generic_stick', 'generic_stick_left')
 
 ICON = 64            # square icons: 64x64 with mipmaps down to 8x8
 ICON_MARGIN = 2
-# The modern HUD's Z slot (src/game/hud_layout.cpp: pane 'baz', a 38-pixel button): a black disc at
-# the alpha the HUD gives its other buttons' bases (100), with the Z icon centred 8 pixels left of and
-# above the button's centre, 22 pixels wide (shoulder icons carry more text than the face buttons').
-SLOT_BUTTON = 38.0
-SLOT_DISC_ALPHA = 100
-SLOT_ICON_OFFSET = (-8.0, -8.0)
-SLOT_ICON = 22.0
+# The modern HUD's button letters, drawn as the GameCube's (main_parts1.blo's ba_a.bti...): a white
+# italic letter with a dark edge, in the game's tint. Kenney's icons cut their letters out of the
+# button, so the letter is the icon's enclosed transparent part.
+LETTERS = ('a', 'b', 'x', 'y', 'r', 'z')
+LETTER_SHEAR = 0.2        # the GameCube letters' slant
+LETTER_FACE = 46.0        # the face buttons' letter height in the 64x64 texture
+LETTER_WIDTH = 56.0       # the widest label (RT, R2, ZR)
+LETTER_EDGE = 3.0
+LETTER_EDGE_ALPHA = 0.85
 
 
 def read_png(path):
@@ -157,25 +159,67 @@ def over(top, bottom):
     return [top[c] + bottom[c] * (1 - top[3] / 255.0) for c in range(4)]
 
 
-def z_slot(image):
-    """The Z slot in a 64x64 texture, 4x4 supersampled."""
-    scale = ICON / SLOT_BUTTON
-    icon = fit(image, ICON, 0)
-    size = SLOT_ICON * scale
-    left = ICON / 2 + SLOT_ICON_OFFSET[0] * scale - size / 2
-    top = ICON / 2 + SLOT_ICON_OFFSET[1] * scale - size / 2
+def letter(image):
+    """The icon's cut-out letter as a GameCube HUD letter in a 64x64 texture, 4x4 supersampled."""
+    width, height, pixels = image
+    alpha = [p[3] for p in pixels]
+    outside = [False] * (width * height)
+    stack = [i for i in range(width * height)
+             if (i % width in (0, width - 1) or i // width in (0, height - 1)) and alpha[i] < 200]
+    for i in stack:
+        outside[i] = True
+    while stack:
+        i = stack.pop()
+        x, y = i % width, i // width
+        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            j = ny * width + nx
+            if 0 <= nx < width and 0 <= ny < height and not outside[j] and alpha[j] < 200:
+                outside[j] = True
+                stack.append(j)
+    rim = [any(outside[ny * width + nx] for nx in range(max(0, i % width - 1), min(width, i % width + 2))
+               for ny in range(max(0, i // width - 1), min(height, i // width + 2))) for i in range(width * height)]
+    cover = [0.0 if rim[i] else (255 - alpha[i]) / 255 for i in range(width * height)]
+    xs = [i % width for i, c in enumerate(cover) if c > 0.1]
+    ys = [i // width for i, c in enumerate(cover) if c > 0.1]
+    x0, x1, y0, y1 = min(xs), max(xs) + 1, min(ys), max(ys) + 1
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    scale = min(LETTER_FACE / (y1 - y0), LETTER_WIDTH / ((x1 - x0) + (y1 - y0) * LETTER_SHEAR))
+
+    def at(u, v):
+        x, y = u - 0.5, v - 0.5
+        ix, iy = math.floor(x), math.floor(y)
+        fx, fy = x - ix, y - iy
+        total = 0.0
+        for yy, wy in ((iy, 1 - fy), (iy + 1, fy)):
+            for xx, wx in ((ix, 1 - fx), (ix + 1, fx)):
+                if 0 <= xx < width and 0 <= yy < height:
+                    total += cover[yy * width + xx] * wx * wy
+        return total
+
+    body = []
+    for ty in range(ICON):
+        for tx in range(ICON):
+            acc = 0.0
+            for sy in range(4):
+                for sx in range(4):
+                    v = cy + (ty + (sy + 0.5) / 4 - ICON / 2) / scale
+                    u = cx + (tx + (sx + 0.5) / 4 - ICON / 2) / scale + (v - cy) * LETTER_SHEAR
+                    acc += at(u, v) / 16
+            body.append(min(1.0, acc))
+    reach = math.ceil(LETTER_EDGE)
+    disc = [(dx, dy, max(0.0, min(1.0, LETTER_EDGE + 0.5 - math.hypot(dx, dy))))
+            for dy in range(-reach, reach + 1) for dx in range(-reach, reach + 1)]
     out = []
     for ty in range(ICON):
         for tx in range(ICON):
-            acc = [0.0] * 4
-            for sy in range(4):
-                for sx in range(4):
-                    x, y = tx + (sx + 0.5) / 4, ty + (sy + 0.5) / 4
-                    color = [0.0, 0.0, 0.0, float(SLOT_DISC_ALPHA)] if math.hypot(x - ICON / 2, y - ICON / 2) <= ICON / 2 - 1 else [0.0] * 4
-                    color = over(sample(icon, (x - left) / size * ICON, (y - top) / size * ICON), color)
-                    for c in range(4):
-                        acc[c] += color[c] / 16
-            out.append(tuple(acc))
+            edge = 0.0
+            for dx, dy, w in disc:
+                x, y = tx + dx, ty + dy
+                if w > 0 and 0 <= x < ICON and 0 <= y < ICON:
+                    edge = max(edge, body[y * ICON + x] * w)
+            l = body[ty * ICON + tx]
+            a = l + (1 - l) * edge * LETTER_EDGE_ALPHA
+            out.append((255 * l, 255 * l, 255 * l, 255 * a))
     return ICON, ICON, out
 
 
@@ -244,7 +288,8 @@ def main():
             sys.exit(f'{layout}: {len(files)} icons for {len(SLOTS)} slots')
         for slot, name in zip(SLOTS, files):
             textures.append((f'{layout}_{slot}', fit(load(name), ICON, ICON_MARGIN)))
-        textures.append((f'{layout}_z_slot', z_slot(load(files[SLOTS.index('z')]))))
+        for slot in LETTERS:
+            textures.append((f'{layout}_letter_{slot}', letter(load(files[SLOTS.index(slot)]))))
     for name in SHARED:
         textures.append((name, fit(load(name), ICON, ICON_MARGIN)))
 
@@ -258,7 +303,7 @@ def main():
     lines.append('')
     rows = []
     for layout, _ in LAYOUTS:
-        rows.append('    {' + ', '.join(f'{layout}_{slot}_icon' for slot in SLOTS + ('z_slot',)) + '},')
+        rows.append('    {' + ', '.join(f'{layout}_{slot}_icon' for slot in SLOTS + tuple(f'letter_{l}' for l in LETTERS)) + '},')
     lines.append('constexpr Icon layout_icons[][slot_count] = {')
     lines += rows
     lines.append('};')
@@ -269,7 +314,7 @@ def main():
 
     if args.preview:
         cell = ICON + 8
-        columns = len(SLOTS) + 1
+        columns = len(SLOTS) + len(LETTERS)
         sheet_w, sheet_h = cell * columns, (ICON + 8) * (len(LAYOUTS) + 1)
         sheet = [bytearray([90, 110, 140, 255] * sheet_w) for _ in range(sheet_h)]
         for index, (_, image) in enumerate(textures):
