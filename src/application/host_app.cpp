@@ -167,6 +167,7 @@ void init() {
     config.config_path = "conf/overlay.ini";
     config.port_name = "The Legend of Zelda: The Wind Waker";
     config.port_version = tww_port_version;
+    config.port_author = "Producdevity";
     const spo_result result = spo_init(&config);
     active = result == SPO_OK;
     if (!active) {
