@@ -139,9 +139,9 @@ public:
             starlet::os::hardware_to_native(Recording::physical(task->iram_mmem_addr), task->iram_length));
         const std::uint32_t hash = iram ? starlet::dsp::microcode_hash(iram, task->iram_length) : 0;
         starlet::dsp::Options options;
-        // Inline on the thread that sends the mails: a render thread cost more in waits and wakes
-        // than the mixing it moved (Sunshine on the H700).
-        options.render_inline = true;
+        // A render thread: inline rendering on the guest thread cost about 1.3% of frames on the
+        // H700. A recording needs every DMA between the mails that bound it.
+        options.render_inline = Recording::instance().active();
         if (const char* stats = std::getenv("TWW_AUDIO_DSP_STATS")) options.verbosity = std::atoi(stats);
         // JAudio's audio thread queues one message per AI interrupt in a 16-entry queue; queued
         // interrupts after a long stall would fill it and drop the DSP's frame message.
