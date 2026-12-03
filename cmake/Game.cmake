@@ -23,9 +23,10 @@ tww_glob(tww_game_sources
        JSystem/J2DGraph JSystem/JParticle JSystem/JStage JSystem/JMessage JSystem/JAudio JAZelAudio
        f_pc f_op f_ap c m_Do d d/actor)
 list(APPEND tww_game_sources "${TWW_GAME}/src/DynamicLink.cpp")
-# JAudio's DSP driver and the SDK's DSP task code: src/platform/audio_dsp.cpp runs the microcode's
-# protocol on the CPU in their place.
-list(FILTER tww_game_sources EXCLUDE REGEX "/JSystem/JAudio/(dspproc|dsptask|osdsp|osdsp_task)\\.c$")
+# JAudio's DSP driver is C++ (its symbols carry C++ mangling) in .c files.
+set(tww_jaudio_driver ${tww_game_sources})
+list(FILTER tww_jaudio_driver INCLUDE REGEX "/JSystem/JAudio/(dspproc|dsptask|osdsp|osdsp_task)\\.c$")
+set_source_files_properties(${tww_jaudio_driver} PROPERTIES LANGUAGE CXX)
 
 # The SDK's GX: register encoding over Starlet's write-gather pipe. GXFifo.c and GXPerf.c program
 # the hardware FIFO and counters; starlet::gx_fifo and src/graphics replace them and GXMisc.c's
