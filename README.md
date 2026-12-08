@@ -6,6 +6,8 @@ A native Linux AArch64 port of The Legend of Zelda: The Wind Waker for handhelds
 [Starlet](https://github.com/Producdevity/starlet), a GameCube and Wii compatibility layer. This
 project is not affiliated with Nintendo.
 
+<p align="center"><img src="docs/screenshot.jpg" alt="The Wind Waker running on a handheld" width="480"></p>
+
 No game data is distributed. You need your own copy of the game (USA, game ID GZLE01, revision 0)
 as an ISO, GCM, RVZ or WIA image. The executable carries no game data: the data arrays the game's
 code keeps in `main.dol` and its modules are read from the extracted disc at start-up.
@@ -16,7 +18,7 @@ code keeps in `main.dol` and its modules are read from the extracted disc at sta
 - `third_party/tww`: the decompilation the game tree comes from, pinned; the build reads its
   configuration and resource index headers.
 - `third_party/starlet`: Starlet, pinned.
-- `third_party/sbc-port-overlay`: the settings menu and performance overlay, pinned.
+- `third_party/sbc-port-overlay`: the [settings menu and performance overlay](https://github.com/Producdevity/sbc-port-overlay), pinned.
 - `third_party/kenney-input-prompts`: the controller icons the button-icon option draws, from
   Kenney's Input Prompts (CC0); `tools/make_prompt_icons.py` converts them to GX textures at build time.
 - `patches/tww`: the patch series applied to a generated copy of the game tree by
