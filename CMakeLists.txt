@@ -4,6 +4,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+add_compile_options("-fmacro-prefix-map=${CMAKE_SOURCE_DIR}/=")
 include(CTest)
 find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
 
