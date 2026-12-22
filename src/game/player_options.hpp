@@ -2,18 +2,16 @@
 // settings menu sets them from any thread; the game thread reads them.
 #pragma once
 
+#include <atomic>
+
 namespace tww::options {
 
 enum ButtonLayout { gamecube, xbox, playstation, nintendo, button_layout_count };
 
 // Off: the right stick turns the view the way modern games do (right turns right, up looks up).
 // On: that axis turns the other way.
-void set_camera_invert_x(bool on);
-void set_camera_invert_y(bool on);
-bool camera_invert_x();
-bool camera_invert_y();
+inline std::atomic<bool> camera_invert_x{false}, camera_invert_y{false};
 
-void set_button_layout(int layout);
-int button_layout();
+inline std::atomic<int> button_layout{gamecube};
 
 }

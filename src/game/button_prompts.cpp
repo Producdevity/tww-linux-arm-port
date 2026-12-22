@@ -140,7 +140,7 @@ void tww_prompt_note(const char* name, const ResTIMG* timg) {
 }
 
 GXTexObj* tww_prompt_texture(const ResTIMG* timg, unsigned* flags) {
-    const int layout = tww::options::button_layout();
+    const int layout = tww::options::button_layout;
     if ((layout == tww::options::gamecube && hud_layout == tww::options::gamecube) || entry_count == 0) return nullptr;
     Entry* entry = find_entry(timg);
     if (!entry) return nullptr;
@@ -222,7 +222,7 @@ Rgba sample(const unsigned char* tiles, unsigned size, float u, float v) {
 }
 
 const ResTIMG* tww_prompt_camera_hint(const ResTIMG* timg) {
-    const int layout = tww::options::button_layout();
+    const int layout = tww::options::button_layout;
     const auto* src = reinterpret_cast<const unsigned char*>(timg);
     if (layout == tww::options::gamecube || !timg || src[0] != GX_TF_C8 || src[8] == 0 ||
         be16(src + 2) != hint_width || be16(src + 4) != hint_height)

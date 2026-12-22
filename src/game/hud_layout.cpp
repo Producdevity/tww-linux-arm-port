@@ -83,7 +83,7 @@ void grey_button(J2DPane* pane, JUtility::TColor white) {
 }
 
 void tww_hud_layout(J2DScreen* screen) {
-    const int layout = tww::options::button_layout();
+    const int layout = tww::options::button_layout;
     tww_prompt_hud_placed(layout);
     if (layout == tww::options::gamecube || !screen) return;
     for (const Slot& slot : slots) {

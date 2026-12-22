@@ -32,16 +32,16 @@ int pc_camera_shake(void) { return 1; }
 // The free camera (dCamera_c::manualCamera) orbits towards the C stick, so pushing right turns the
 // view left; its tilt already looks up on up. pc_camera_invert_* flip the stick from the console's
 // directions, so a modern horizontal axis is the console's inverted.
-int pc_camera_invert_x(void) { return tww::options::camera_invert_x() ? 0 : 1; }
-int pc_camera_invert_y(void) { return tww::options::camera_invert_y() ? 1 : 0; }
+int pc_camera_invert_x(void) { return tww::options::camera_invert_x ? 0 : 1; }
+int pc_camera_invert_y(void) { return tww::options::camera_invert_y ? 1 : 0; }
 // First-person views and aiming: the right stick aims too (the console aims with the control stick
 // alone, up aiming down); its directions follow the camera options, the control stick keeps the
 // console's.
 int pc_aim_right_stick(void) { return 1; }
 int pc_aim_invert_y(void) { return 0; }
 void tww_camera_aim_cstick(f32* x, f32* y) {
-    if (tww::options::camera_invert_x()) *x = -*x;
-    if (!tww::options::camera_invert_y()) *y = -*y;
+    if (tww::options::camera_invert_x) *x = -*x;
+    if (!tww::options::camera_invert_y) *y = -*y;
 }
 void pc_aim_gyro_reset(void) {}
 int pc_aim_gyro_turn(int, float*, float*) { return 0; }

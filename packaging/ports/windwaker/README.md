@@ -49,7 +49,7 @@ left.
 
 ## Options
 
-Press Menu (the Guide button) to open the settings menu. Its Controls tab has:
+Press Menu (the Guide button) to open the settings menu. Its Game tab has:
 
 - **Invert camera X** and **Invert camera Y**: the right stick turns the view as in modern games,
   right turns right and up looks up, also in first-person views and while aiming. Turn an axis on to

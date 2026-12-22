@@ -74,7 +74,7 @@ int main() {
     unsigned flags = 0;
     check(!tww_prompt_texture(&a, &flags), "the GameCube layout replaces nothing");
 
-    tww::options::set_button_layout(tww::options::xbox);
+    tww::options::button_layout = tww::options::xbox;
     GXTexObj* obj = tww_prompt_texture(&a, &flags);
     check(obj != nullptr, "Xbox: the A glyph is replaced");
     if (obj) {
@@ -112,15 +112,15 @@ int main() {
     } else {
         check(false, "the modern HUD's Z letter is replaced");
     }
-    tww::options::set_button_layout(tww::options::gamecube);
+    tww::options::button_layout = tww::options::gamecube;
     check(tww_prompt_texture(&z, nullptr) != nullptr, "the Z letter stays until the HUD is placed again");
     check(!tww_prompt_texture(&a, nullptr), "the letters follow the option at once");
-    tww::options::set_button_layout(tww::options::xbox);
+    tww::options::button_layout = tww::options::xbox;
 
     GXTexObj* xbox_stick = tww_prompt_texture(&stick, &flags);
     check(xbox_stick && flags == 0, "turned sticks keep the game's tint");
 
-    tww::options::set_button_layout(tww::options::nintendo);
+    tww::options::button_layout = tww::options::nintendo;
     if (GXTexObj* n = tww_prompt_texture(&a, nullptr)) {
         const Rgba ring = pixel(texture(n), 10, 32);
         check(ring.r > 230 && ring.g > 230 && ring.b > 230, "Nintendo: GameCube A shows the white A");
@@ -129,7 +129,7 @@ int main() {
     }
     check(tww_prompt_texture(&stick, nullptr) == xbox_stick, "turned sticks are the same in every layout");
 
-    tww::options::set_button_layout(tww::options::playstation);
+    tww::options::button_layout = tww::options::playstation;
     if (GXTexObj* p = tww_prompt_texture(&a, nullptr)) {
         const Rgba ring = pixel(texture(p), 10, 32);
         check(ring.r > 200 && ring.b < 160, "PlayStation: GameCube A shows the circle");
@@ -156,9 +156,9 @@ int main() {
     hint[0x1F] = 0x20;
     hint[0x20 + 128 * 32] = 0xFF, hint[0x20 + 128 * 32 + 1] = 0xFF;
     const ResTIMG* original = reinterpret_cast<const ResTIMG*>(hint);
-    tww::options::set_button_layout(tww::options::gamecube);
+    tww::options::button_layout = tww::options::gamecube;
     check(tww_prompt_camera_hint(original) == original, "the GameCube layout keeps the look hint");
-    tww::options::set_button_layout(tww::options::xbox);
+    tww::options::button_layout = tww::options::xbox;
     const unsigned char* copy = reinterpret_cast<const unsigned char*>(tww_prompt_camera_hint(original));
     if (copy && copy != hint) {
         const Texture t{copy + 0x20, 128, 32, false};
@@ -173,9 +173,6 @@ int main() {
     } else {
         check(false, "another layout copies the look hint");
     }
-
-    tww::options::set_button_layout(99);
-    check(tww::options::button_layout() == tww::options::gamecube, "an unknown layout is the GameCube's");
 
     if (failures == 0) std::printf("button prompts: ok\n");
     return failures == 0 ? 0 : 1;
