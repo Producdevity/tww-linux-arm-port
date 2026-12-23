@@ -51,15 +51,11 @@ left.
 
 Press Menu (the Guide button) to open the settings menu. Its Game tab has:
 
-- **Invert camera X** and **Invert camera Y**: the right stick turns the view as in modern games,
-  right turns right and up looks up, also in first-person views and while aiming. Turn an axis on to
-  get the GameCube's direction back.
-- **Button icons**: GameCube, Xbox, PlayStation or Nintendo. Choose the layout printed on your
-  device's buttons. Messages and menus then show those buttons, and the HUD lays its buttons out
-  like your device's: the four face buttons in a diamond with the trigger and right shoulder above
-  them, each action on the button that performs it. The buttons keep the game's look: green for the
-  main action, red for the sword, grey for items, purple for the trigger, with your buttons' letters.
-  The HUD's layout and its camera hint change when the next area loads.
+- **Invert camera X** and **Invert camera Y**: the view follows the right stick, also in first person
+  and while aiming. Turn an axis on for the GameCube's direction.
+- **Button icons**: GameCube, Xbox, PlayStation or Nintendo. Choose the one printed on your
+  device. Messages, menus and the HUD then show your buttons, and the HUD places each action where its
+  button is. The HUD changes when the next area loads.
 
 ## Notes
 
