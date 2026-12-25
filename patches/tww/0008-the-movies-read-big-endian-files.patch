@@ -1,0 +1,138 @@
+diff --git a/src/d/actor/d_a_movie_player.cpp b/src/d/actor/d_a_movie_player.cpp
+--- a/src/d/actor/d_a_movie_player.cpp
++++ b/src/d/actor/d_a_movie_player.cpp
+@@ -21,9 +21,18 @@
+ #include "dolphin/ai/ai.h"
+ #include "JSystem/JAudio/JASAiCtrl.h"
+ #include "JSystem/JKernel/JKRExpHeap.h"
++#include "helpers/endian.h"
+ 
+ inline s32 daMP_NEXT_READ_SIZE(daMP_THPReadBuffer* readBuf) {
+-    return *(s32*)readBuf->ptr;
++    return *(BE(s32)*)readBuf->ptr;
++}
++
++// The movie file is big-endian; these words are read into host structs.
++static void daMP_ReadWords(void* words, s32 count) {
++    u32* word = (u32*)words;
++    for (s32 i = 0; i < count; i++) {
++        word[i] = ((BE(u32)*)word)[i];
++    }
+ }
+ 
+ static u8 THPStatistics[1120];
+@@ -2835,10 +2844,10 @@ static void daMP_PushDecodedTextureSet(void* r3) {
+ static void daMP_VideoDecode(daMP_THPReadBuffer* readBuffer) {
+     THPTextureSet* textureSet;
+     s32 i;
+-    u32* tileOffsets;
++    BE(u32)* tileOffsets;
+     u8* tile;
+ 
+-    tileOffsets = (u32*)(readBuffer->ptr + 8);
++    tileOffsets = (BE(u32)*)(readBuffer->ptr + 8);
+     tile = &readBuffer->ptr[daMP_ActivePlayer.compInfo.numComponents * 4] + 8;
+     textureSet = (THPTextureSet*)daMP_PopFreeTextureSet();
+ 
+@@ -2927,10 +2936,10 @@ static void daMP_VideoDecoderForOnMemory(void* param_0) {
+                     if ((daMP_ActivePlayer.playFlag & 1) == 0)
+                         break;
+ 
+-                    readSize       = *(s32*)readBuffer.ptr;
++                    readSize       = *(BE(s32)*)readBuffer.ptr;
+                     readBuffer.ptr = daMP_ActivePlayer.movieData;
+                 } else {
+-                    s32 size = *(s32*)readBuffer.ptr;
++                    s32 size = *(BE(s32)*)readBuffer.ptr;
+                     readBuffer.ptr += readSize;
+                     readSize = size;
+                 }
+@@ -2946,13 +2955,13 @@ static void daMP_VideoDecoderForOnMemory(void* param_0) {
+                     % daMP_ActivePlayer.header.numFrames;
+         if (remaining == daMP_ActivePlayer.header.numFrames - 1) {
+             if ((daMP_ActivePlayer.playFlag & 1)) {
+-                readSize = *(s32*)readBuffer.ptr;
++                readSize = *(BE(s32)*)readBuffer.ptr;
+                 readBuffer.ptr = daMP_ActivePlayer.movieData;
+             } else {
+                 OSSuspendThread(&daMP_VideoDecodeThread);
+             }
+         } else {
+-            s32 size = *(s32*)readBuffer.ptr;
++            s32 size = *(BE(s32)*)readBuffer.ptr;
+             readBuffer.ptr += readSize;
+             readSize = size;
+         }
+@@ -3040,10 +3049,10 @@ static void daMP_PushDecodedAudioBuffer(void* buffer) {
+ static void daMP_AudioDecode(daMP_THPReadBuffer* readBuffer) {
+     THPAudioBuffer* audioBuf;
+     s32 i;
+-    u32* offsets;
++    BE(u32)* offsets;
+     u8* audioData;
+ 
+-    offsets = (u32*)(readBuffer->ptr + 8);
++    offsets = (BE(u32)*)(readBuffer->ptr + 8);
+     audioData = &readBuffer->ptr[daMP_ActivePlayer.compInfo.numComponents * 4] + 8;
+     audioBuf = (THPAudioBuffer*)daMP_PopFreeAudioBuffer();
+ 
+@@ -3094,13 +3103,13 @@ static void daMP_AudioDecoderForOnMemory(void* param_0) {
+         remaining = (frame + daMP_ActivePlayer.initReadFrame) % daMP_ActivePlayer.header.numFrames;
+         if (remaining == daMP_ActivePlayer.header.numFrames - 1) {
+             if ((daMP_ActivePlayer.playFlag & 1)) {
+-                readSize = *(s32*)readBuffer.ptr;
++                readSize = *(BE(s32)*)readBuffer.ptr;
+                 readBuffer.ptr = daMP_ActivePlayer.movieData;
+             } else {
+                 OSSuspendThread(&daMP_AudioDecodeThread);
+             }
+         } else {
+-            size = *(s32*)readBuffer.ptr;
++            size = *(BE(s32)*)readBuffer.ptr;
+             readBuffer.ptr += readSize;
+             readSize = size;
+         }
+@@ -3531,6 +3540,7 @@ static BOOL daMP_THPPlayerOpen(const char* filename, BOOL onMemory) {
+     }
+ 
+     memcpy(&daMP_ActivePlayer.header, daMP_WorkBuffer, sizeof(THPHeader));
++    daMP_ReadWords(&daMP_ActivePlayer.header.version, (sizeof(THPHeader) - sizeof(daMP_ActivePlayer.header.magic)) / 4);
+ 
+     if (strcmp(daMP_ActivePlayer.header.magic, "THP") != 0) {
+ #if VERSION > VERSION_DEMO
+@@ -3565,6 +3575,7 @@ static BOOL daMP_THPPlayerOpen(const char* filename, BOOL onMemory) {
+     }
+ 
+     memcpy(&daMP_ActivePlayer.compInfo, daMP_WorkBuffer, sizeof(THPFrameCompInfo));
++    daMP_ReadWords(&daMP_ActivePlayer.compInfo.numComponents, 1);
+ #if VERSION > VERSION_DEMO
+     offset = compOffset;
+ #endif
+@@ -3584,6 +3595,7 @@ static BOOL daMP_THPPlayerOpen(const char* filename, BOOL onMemory) {
+             }
+ 
+             memcpy(&daMP_ActivePlayer.videoInfo, daMP_WorkBuffer, sizeof(THPVideoInfo));
++            daMP_ReadWords(&daMP_ActivePlayer.videoInfo, sizeof(THPVideoInfo) / 4);
+             offset += sizeof(THPVideoInfo);
+             break;
+         case 1:
+@@ -3596,6 +3608,7 @@ static BOOL daMP_THPPlayerOpen(const char* filename, BOOL onMemory) {
+             }
+ 
+             memcpy(&daMP_ActivePlayer.audioInfo, daMP_WorkBuffer, sizeof(THPAudioInfo));
++            daMP_ReadWords(&daMP_ActivePlayer.audioInfo, sizeof(THPAudioInfo) / 4);
+             daMP_ActivePlayer.audioExist = 1;
+             offset += sizeof(THPAudioInfo);
+             break;
+@@ -3892,9 +3905,9 @@ static BOOL daMP_THPPlayerPrepare(s32 frame, s32 flag, s32 audioTrack) {
+                     return FALSE;
+                 }
+ 
+-                daMP_ActivePlayer.initOffset = daMP_ActivePlayer.header.movieDataOffsets + daMP_WorkBuffer[0];
++                daMP_ActivePlayer.initOffset = daMP_ActivePlayer.header.movieDataOffsets + ((BE(u32)*)daMP_WorkBuffer)[0];
+                 daMP_ActivePlayer.initReadFrame = frame;
+-                daMP_ActivePlayer.initReadSize = daMP_WorkBuffer[1] - daMP_WorkBuffer[0];
++                daMP_ActivePlayer.initReadSize = ((BE(u32)*)daMP_WorkBuffer)[1] - ((BE(u32)*)daMP_WorkBuffer)[0];
+             } else {
+ #if VERSION > VERSION_DEMO
+                 OSReport("Specified frame number is over total frame number\n");
