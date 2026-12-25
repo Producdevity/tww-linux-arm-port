@@ -1,6 +1,5 @@
-// The hooks SwitchWaker's game tree calls, for this port: its options keep the console's behaviour
-// (4:3, 30 fps, no quality-of-life changes) apart from the player's camera options, its run harness and Aurora frame work have nothing to
-// do, and the hardware paths it replaced for Aurora go back to the console's (Starlet models them).
+// The hooks SwitchWaker's game tree calls. Its run harness and Aurora frame work have nothing to do
+// here, and the hardware paths it replaced for Aurora go back to the console's, which Starlet models.
 #include "application/host_app.hpp"
 #include "game/player_options.hpp"
 #include "d/dolzel.h" // IWYU pragma: keep
@@ -20,8 +19,18 @@
 
 // ---- Options: the console's game ------------------------------------------------------------
 
-int pc_qol(PcQol) { return 0; }
-int pc_qol_fast_sail(void) { return 0; }
+int pc_qol(PcQol which) {
+    switch (which) {
+    case PC_QOL_INSTANT_TEXT: return tww::options::fast_text;
+    case PC_QOL_NO_SONG_REPLAY: return tww::options::skip_song_replays;
+    case PC_QOL_FAST_BLOCKS:
+    case PC_QOL_FAST_GRAPPLE:
+    case PC_QOL_FAST_CLIMB: return tww::options::faster_actions;
+    case PC_QOL_SAIL: return tww::options::swift_sail ? PC_QOL_SAIL_SWIFT : 0;
+    default: return 0;
+    }
+}
+int pc_qol_fast_sail(void) { return pc_qol(PC_QOL_SAIL); }
 int pc_aspect(void) { return 0; }
 float pc_aspect_ratio(void) { return 4.0f / 3.0f; }
 float pc_aspect_t(void) { return 0.0f; }
@@ -34,14 +43,12 @@ int pc_camera_shake(void) { return 1; }
 // directions, so a modern horizontal axis is the console's inverted.
 int pc_camera_invert_x(void) { return tww::options::camera_invert_x ? 0 : 1; }
 int pc_camera_invert_y(void) { return tww::options::camera_invert_y ? 1 : 0; }
-// First-person views and aiming: the right stick aims too (the console aims with the control stick
-// alone, up aiming down); its directions follow the camera options, the control stick keeps the
-// console's.
+// pc_aim_invert_y flips both sticks; the right one follows the camera options, so flip it back.
 int pc_aim_right_stick(void) { return 1; }
-int pc_aim_invert_y(void) { return 0; }
+int pc_aim_invert_y(void) { return tww::options::aim_invert_y; }
 void tww_camera_aim_cstick(f32* x, f32* y) {
     if (tww::options::camera_invert_x) *x = -*x;
-    if (!tww::options::camera_invert_y) *y = -*y;
+    if (tww::options::camera_invert_y == tww::options::aim_invert_y) *y = -*y;
 }
 void pc_aim_gyro_reset(void) {}
 int pc_aim_gyro_turn(int, float*, float*) { return 0; }

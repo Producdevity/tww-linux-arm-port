@@ -1,0 +1,12 @@
+--- a/src/d/actor/d_a_player_main.cpp
++++ b/src/d/actor/d_a_player_main.cpp
+@@ -5360,7 +5360,8 @@
+                 }
+                 dVar10 = mNormalSpeed;
+                 if (dComIfGs_getLife() != 0 || dComIfGs_checkBottle(dItemNo_FAIRY_BOTTLE_e)) {
+-                    if (m357C != 3 && !checkGrabWear() && dVar10 >= m_HIO->mAutoJump.m.field_0x14 &&
++                    const bool fastCrawl = mCurProc == daPyProc_CRAWL_MOVE_e && pc_qol(PC_QOL_FAST_CLIMB);
++                    if (!fastCrawl && m357C != 3 && !checkGrabWear() && dVar10 >= m_HIO->mAutoJump.m.field_0x14 &&
+                         mStickDistance > 0.85f && cLib_distanceAngleS(sVar3, shape_angle.y) < 0x800)
+                     {
+                         if (pcVar4 != NULL) {

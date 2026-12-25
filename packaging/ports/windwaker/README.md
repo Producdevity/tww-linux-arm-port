@@ -53,9 +53,14 @@ Press Menu (the Guide button) to open the settings menu. Its Game tab has:
 
 - **Invert camera X** and **Invert camera Y**: the view follows the right stick, also in first person
   and while aiming. Turn an axis on for the GameCube's direction.
+- **Invert aiming Y**: the left stick aims the other way up and down in first-person views.
 - **Button icons**: GameCube, Xbox, PlayStation or Nintendo. Choose the one printed on your
   device. Messages, menus and the HUD then show your buttons, and the HUD places each action where its
   button is. The HUD changes when the next area loads.
+- **Fast text**: messages appear at once. Hold B to skip through them.
+- **Skip song replays**: songs take effect without being played again.
+- **Faster actions**: quicker climbing, crawling, block pushing and grappling hook.
+- **Swift sail**: the boat sails twice as fast, with the wind always behind it.
 
 ## Notes
 

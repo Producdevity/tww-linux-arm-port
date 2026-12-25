@@ -127,8 +127,18 @@ void register_options() {
                 tww::options::camera_invert_x)
         .toggle("camera_invert_y", "Invert camera Y", "Right stick up/down turns the view the other way",
                 tww::options::camera_invert_y)
+        .toggle("aim_invert_y", "Invert aiming Y", "Left stick up/down aims the other way in first-person views",
+                tww::options::aim_invert_y)
         .choice("button_icons", "Button icons", "Controller the HUD and messages show buttons for", layouts,
-                tww::options::button_layout);
+                tww::options::button_layout)
+        .toggle("fast_text", "Fast text", "Messages appear at once; hold B to skip through them",
+                tww::options::fast_text)
+        .toggle("skip_song_replays", "Skip song replays", "Songs take effect without being played again",
+                tww::options::skip_song_replays)
+        .toggle("faster_actions", "Faster actions", "Quicker climbing, crawling, block pushing and grappling hook",
+                tww::options::faster_actions)
+        .toggle("swift_sail", "Swift sail", "The boat sails twice as fast, with the wind always behind it",
+                tww::options::swift_sail);
     if (game.result() != SPO_OK) std::printf("Overlay: Game tab incomplete (%d)\n", int(game.result()));
 }
 
