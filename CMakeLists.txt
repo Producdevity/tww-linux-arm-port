@@ -8,8 +8,7 @@ add_compile_options("-fmacro-prefix-map=${CMAKE_SOURCE_DIR}/=")
 include(CTest)
 find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
 
-# The generated game tree: SwitchWaker's game/ with patches/tww applied, and the asset headers.
-# TWW_GAME_DIR overrides it with a working tree during patch development.
+# TWW_GAME_DIR replaces the generated game tree by a working tree.
 set(TWW_GAME_DIR "" CACHE PATH "Use this prepared tree (game/, assets/) instead of preparing the pinned one")
 if(TWW_GAME_DIR)
   set(TWW_PREPARED "${TWW_GAME_DIR}")
@@ -27,8 +26,6 @@ else()
 endif()
 set(TWW_GAME "${TWW_PREPARED}/game")
 set(TWW_ASSETS "${TWW_PREPARED}/assets")
-# SwitchWaker (MIT): the native build's configuration header, MSL header shims and the
-# declarations of the hooks its game tree calls.
 set(TWW_SWITCHWAKER "${CMAKE_SOURCE_DIR}/third_party/switchwaker/native")
 
 foreach(module Profile Starlet Game Platform Setup Application)

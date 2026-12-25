@@ -1,2 +1,2 @@
-/* SwitchWaker's game tree includes this for the CARD_ERROR_* names the decompilation's card.h has. */
+/* The decompilation's card.h has the CARD_ERROR_* names. */
 #include <dolphin/card.h>

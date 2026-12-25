@@ -1,4 +1,3 @@
-// The SDK layouts as the game compiles them (src/compat/sdk_layout_list.h).
 #include <dolphin/ar/ar.h>
 #include <dolphin/ar/arq.h>
 #include <dolphin/card.h>
@@ -11,7 +10,6 @@
 
 #include <stddef.h>
 
-// The decompilation's names for the SDK's DVDDir and DVDDirEntry.
 typedef DVDDirectory DVDDir;
 typedef DVDDirectoryEntry DVDDirEntry;
 

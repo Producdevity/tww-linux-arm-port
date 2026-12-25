@@ -110,12 +110,11 @@
  }
  
  /* 802D3C84-802D3CEC       .text drawSelf__10J2DPictureFff */
-@@ -493,12 +498,26 @@
+@@ -493,12 +498,25 @@
  /* 802D4B3C-802D4F44       .text setTevMode__10J2DPictureFv */
  void J2DPicture::setTevMode() {
      u8 i;
-+    // Button prompts: replaced glyphs carry alpha; when every texture is one and one has its own
-+    // colours, the black and white tint is skipped unless it is a black silhouette (a shadow).
++    // Replaced glyphs skip the black and white tint, unless it draws a black silhouette (a shadow).
 +    u32 prompts = 0;
 +    bool ownColours = false;
 +    for (i = 0; i < mNumTexture; i++) {
@@ -138,7 +137,7 @@
          GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_TEXA, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO);
      } else {
          GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_A2, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO);
-@@ -511,7 +530,7 @@
+@@ -511,7 +529,7 @@
          GXSetTevKColorSel(GXTevStageID(i), GXTevKColorSel(0x20 - i * 4));
          GXSetTevKAlphaSel(GXTevStageID(i), GXTevKAlphaSel(0x22 - i * 4));
          GXSetTevColorIn(GXTevStageID(i), GX_CC_CPREV, GX_CC_TEXC, GX_CC_KONST, GX_CC_ZERO);
@@ -147,7 +146,7 @@
              GXSetTevAlphaIn(GXTevStageID(i), GX_CA_APREV, GX_CA_TEXA, GX_CA_KONST, GX_CA_ZERO);
          } else {
              GXSetTevAlphaIn(GXTevStageID(i), GX_CA_APREV, GX_CA_A2, GX_CA_KONST, GX_CA_ZERO);
-@@ -519,7 +538,7 @@
+@@ -519,7 +537,7 @@
          GXSetTevColorOp(GXTevStageID(i), GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
          GXSetTevAlphaOp(GXTevStageID(i), GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
      }

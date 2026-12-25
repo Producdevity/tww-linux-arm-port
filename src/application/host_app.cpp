@@ -1,6 +1,3 @@
-// The Wind Waker executable: SDL window and OpenGL ES context, Starlet's renderer on
-// the GPU thread, controller sampling on this thread, and the game's main() on
-// the guest CPU.
 #include "application/host_app.hpp"
 #include "game/game_heap.hpp"
 #include "game/player_options.hpp"
@@ -59,34 +56,30 @@ extern "C" void tww_gx_flush_dirty_state(void);
 
 namespace {
 
-// A fatal signal logs where it happened (starlet::os crash report), with the executable's build
-// ID, so a player's log.txt names the failure and maps onto the unstripped build. Installed before
-// main, which prints the build ID.
+// Installed before main, so failures in static initialisers are logged too.
 __attribute__((constructor(101))) void report_fatal_signals() { starlet::os::install_fatal_signal_report("windwaker"); }
 
 struct Display {
     SDL_Window* window = nullptr;
     SDL_GLContext gl = nullptr;
-    // With TWW_PRESENT_THREAD, the context that draws the window and swaps on a thread of its own.
+    // With TWW_PRESENT_THREAD, the context that draws the window and swaps on its own thread.
     SDL_GLContext presenter = nullptr;
     Display() {
         if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMECONTROLLER)) throw std::runtime_error(SDL_GetError());
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
-        // Created at the desktop's size: without a window manager (an X11 session with none)
-        // a fullscreen-desktop window keeps its creation size, and 0x0 becomes 1x1.
+        // Without a window manager a fullscreen-desktop window keeps its creation size.
         SDL_DisplayMode desktop{};
         if (SDL_GetDesktopDisplayMode(0, &desktop) != 0) desktop.w = desktop.h = 0;
         window = SDL_CreateWindow("The Legend of Zelda: The Wind Waker", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, desktop.w, desktop.h,
                                   SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN_DESKTOP);
         if (window) gl = SDL_GL_CreateContext(window);
         if (!gl) throw std::runtime_error(SDL_GetError());
-        // SDL's default of 0 flips mid-scanout on KMS, so a frame shows torn across a line.
+        // With SDL's default of 0, KMS flips mid-scanout and tears.
         if (SDL_GL_SetSwapInterval(1) != 0) std::printf("Display: no vsync (%s)\n", SDL_GetError());
         if (std::getenv("TWW_PRESENT_THREAD") && !std::getenv("TWW_INLINE_GL")) create_presenter();
     }
-    // The context that owns the window.
     SDL_GLContext front() const { return presenter ? presenter : gl; }
 
 private:
@@ -108,9 +101,8 @@ private:
 
 std::atomic<int> drawable_width{0}, drawable_height{0};
 
-// The settings menu and performance overlay (sbc-port-overlay). Its calls are serialized on one
-// mutex: events and the controller sample run on the main thread, frames on the thread that swaps.
-// Every function compiles to nothing without PORT_HAS_OVERLAY.
+// No-ops without PORT_HAS_OVERLAY. The mutex serialises the main thread's calls and the swapping thread's
+// frames.
 namespace overlay {
 #ifdef PORT_HAS_OVERLAY
 std::mutex lock;
@@ -121,7 +113,7 @@ void* resolve(const char* name, void*) { return SDL_GL_GetProcAddress(name); }
 void register_options() {
     static const char* const layouts[] = {"GameCube", "Xbox", "PlayStation", "Nintendo"};
     static_assert(sizeof layouts / sizeof layouts[0] == tww::options::button_layout_count);
-    // The key keeps the settings saved while the tab was called Controls.
+    // The key dates from when the tab was called Controls; changing it loses saved settings.
     spo::page game("controls", "Game");
     game.toggle("camera_invert_x", "Invert camera X", "Right stick left/right turns the view the other way (GameCube)",
                 tww::options::camera_invert_x)
@@ -142,7 +134,6 @@ void register_options() {
     if (game.result() != SPO_OK) std::printf("Overlay: Game tab incomplete (%d)\n", int(game.result()));
 }
 
-// The GL context current on the calling thread.
 void init() {
     mkdir("conf", 0755);
     spo_config config{};
@@ -171,7 +162,7 @@ bool captured() {
     std::lock_guard<std::mutex> guard(lock);
     return spo_input_captured() != 0;
 }
-// Before every swap, in the context init() used; its vertex array is not shared.
+// Before every swap, in the context init() used: vertex arrays are not shared.
 void frame(int width, int height) {
     if (!active) return;
     std::lock_guard<std::mutex> guard(lock);
@@ -182,14 +173,13 @@ void save() {
     std::lock_guard<std::mutex> guard(lock);
     if (spo_config_dirty()) spo_config_save();
 }
-// The game's frame rate, from the game thread. The overlay colours its counter against it.
 void target_fps(unsigned fps) {
     static unsigned reported = 0;
     if (!active || fps == reported) return;
     std::lock_guard<std::mutex> guard(lock);
     if (spo_target_fps_set(fps) == SPO_OK) reported = fps;
 }
-// A safe point: the menu is closed and drained. A failed save is not retried until the next change.
+// Only while the menu is closed. A failed save is not retried until the next change.
 void save_when_closed() {
     static bool failed = false;
     if (!active || failed) return;
@@ -219,8 +209,7 @@ void shutdown() {}
 #endif
 }
 
-// Development captures: TWW_CAPTURE_FRAMES lists swap numbers whose presented
-// image is written as TWW_CAPTURE_DIR/tww-frame-N.ppm.
+// TWW_CAPTURE_FRAMES=N,... writes those presented frames to TWW_CAPTURE_DIR/tww-frame-N.ppm.
 class Captures {
 public:
     Captures() {
@@ -235,14 +224,14 @@ public:
             p = *end ? end + 1 : end;
         }
     }
-    // The thread that swaps, context current, before the swap.
+    // On the thread that swaps, before the swap.
     void before_swap() {
         ++swaps_;
         for (unsigned i = 0; i < count_; ++i)
             if (frames_[i] == swaps_) write(swaps_);
         if (const unsigned long shot = shot_.exchange(0)) write(shot, "tww-shot-");
     }
-    // Any thread: the next presented image is written as tww-shot-ID.ppm.
+    // Any thread. The next presented image becomes tww-shot-ID.ppm.
     void shoot(unsigned long id) { shot_.store(id); }
 
 private:
@@ -274,16 +263,12 @@ Captures& shared_captures() {
     return captures;
 }
 
-// GameCube controller from the handheld's pad. Face buttons follow the printed
-// Nintendo layout (A right, B below, X above, Y left); SDL names them by the
-// Xbox positions, so label A reads SDL B, label B SDL A, label X SDL Y, label Y SDL X.
+// Buttons follow the printed Nintendo layout; SDL names them by the Xbox positions.
 
 class Controller {
 public:
-    // Development: TWW_PRESS="seconds:INPUT[:milliseconds],..." holds each input at that time since
-    // start, for 150 ms unless given. Inputs: A B X Y Z L R START UP DOWN LEFT RIGHT (D-pad),
-    // STICK_UP/DOWN/LEFT/RIGHT and C_UP/DOWN/LEFT/RIGHT (full deflection); L and R also press their
-    // analog triggers fully. SHOT writes the next presented image as TWW_CAPTURE_DIR/tww-shot-<ms>.ppm.
+    // TWW_PRESS="seconds:INPUT[:milliseconds],..." holds an input, 150 ms by default.
+    // INPUT: A B X Y Z L R START UP DOWN LEFT RIGHT STICK_UP.. C_UP.., or SHOT to write a tww-shot image.
     Controller() {
         start_ = SDL_GetTicks();
         const char* script = std::getenv("TWW_PRESS");
@@ -321,7 +306,6 @@ public:
         pads_.update();
         drive_virtual_pad();
         starlet::pad::PadState state;
-        // While the menu has the controller the game reads a pad at rest, still connected.
         auto raw = pads_.state(0);
         if (raw.connected && overlay::captured()) raw = starlet::host::Gamepad{true};
         const auto pad = starlet::host::to_gamecube(raw, mapping());
@@ -335,8 +319,8 @@ public:
             state.trigger_left = pad.trigger_left;
             state.trigger_right = pad.trigger_right;
         }
-        // TWW_PRESS_FRAMES: script times count presented frames (game time at 30 fps) instead of
-        // wall time, so a script lands on the same screens however fast the host renders.
+        // TWW_PRESS_FRAMES: times count presented frames at 30 fps, so a script does not depend on the host's
+        // speed.
         static const bool frame_clock = std::getenv("TWW_PRESS_FRAMES") != nullptr;
         const Uint32 now = frame_clock ? Uint32(presented_frames.load() * 1000 / 30) : SDL_GetTicks() - start_;
         static const bool trace = std::getenv("TWW_PAD_TRACE") != nullptr;
@@ -345,7 +329,7 @@ public:
             std::printf("controller: %u ms sampled\n", now);
             std::fflush(stdout);
         }
-        // A scripted run keeps a controller in port 1 between presses, as a player's stays connected.
+        // A scripted run keeps a controller connected between presses.
         if (!script_.empty()) state.connected = true;
         for (Press& press : script_) {
             if (press.shot) {
@@ -375,15 +359,13 @@ public:
     }
 
 private:
-    // Development: TWW_VIRTUAL_PAD attaches an SDL virtual joystick laid out like the
-    // handhelds' (16 buttons, 4 axes, 1 hat) of generic type, so SDL gives it no mapping of
-    // its own: only an SDL_GAMECONTROLLERCONFIG line for its GUID (logged when missing)
-    // makes it a controller, as on a device. TWW_VIRTUAL_PRESS="seconds:INPUT[:milliseconds],..."
-    // holds its raw inputs, 150 ms unless given: bN (button N), hN.M (hat N at value M),
-    // aN+ and aN- (axis N at full deflection).
+    // TWW_VIRTUAL_PAD attaches an SDL joystick laid out like the handhelds'. It becomes a controller only
+    // through SDL_GAMECONTROLLERCONFIG.
+    // TWW_VIRTUAL_PRESS="seconds:INPUT[:milliseconds],...": bN (button N), hN.M (hat N at value M), aN+ and
+    // aN- (axis N).
     void attach_virtual_pad() {
         if (!std::getenv("TWW_VIRTUAL_PAD")) return;
-        // SDL 2.0.14 API; the build's SDL headers are older, the devices' libraries newer.
+        // SDL 2.0.14 API; the build's SDL headers are older.
         using Attach = int (*)(SDL_JoystickType, int, int, int);
         const auto attach = reinterpret_cast<Attach>(dlsym(RTLD_DEFAULT, "SDL_JoystickAttachVirtual"));
         set_button_ = reinterpret_cast<SetValue>(dlsym(RTLD_DEFAULT, "SDL_JoystickSetVirtualButton"));
@@ -443,8 +425,7 @@ private:
     SDL_Joystick* virtual_ = nullptr;
     SetValue set_button_ = nullptr, set_axis_ = nullptr, set_hat_ = nullptr;
     std::vector<RawPress> raw_;
-    // Face buttons by their printed Nintendo labels, shoulders as L and R, either trigger as
-    // Z, sticks with a radial dead zone of 8000 to the console's 72 and 59.
+    // Sticks: a radial dead zone of 8000, then the console's range of 72 and 59.
     static const starlet::host::GameCubeMapping& mapping() {
         static const starlet::host::GameCubeMapping m = [] {
             using starlet::host::bit;
@@ -488,9 +469,7 @@ private:
     Uint32 start_ = 0;
 };
 
-// Development: TWW_AUDIO_STATS prints, every 5 s, the DMA blocks finished, those
-// the game had not refilled in time (waits) and replayed (repeats), and how often
-// the device queue ran dry.
+// TWW_AUDIO_STATS prints the audio DMA's finished, late and replayed blocks every 5 s.
 class AudioStats {
 public:
     void sample() {
@@ -513,8 +492,8 @@ private:
     starlet::ai::Stats ai_{};
 };
 
-// Development: TWW_PERF prints, every 10 s (TWW_PERF=N: every N s), the presented frame rate and the CPU time per presented
-// frame of each thread that used more than 1 ms per frame (from /proc/self/task), with the process RSS.
+// TWW_PERF[=N] prints the frame rate, the CPU time per frame of each busy thread and the RSS every N s, 10 by
+// default.
 class PerfStats {
 public:
     void sample() {
@@ -592,9 +571,9 @@ private:
     std::vector<Thread> previous_;
 };
 
-// Development switches of the GPU thread: TWW_GPU_STATS (counters every 300 retraces),
-// TWW_EFB_DUMP=R1,R2,... (the EFB at those retraces into TWW_CAPTURE_DIR; needs TWW_INLINE_GL),
-// TWW_GX_TRACE=N and TWW_GX_TRACE_FROM=R (the state of N draws from retrace R on).
+// TWW_GPU_STATS: counters every 300 retraces.
+// TWW_EFB_DUMP=R1,R2,...: the EFB at those retraces, into TWW_CAPTURE_DIR; needs TWW_INLINE_GL.
+// TWW_GX_TRACE=N, TWW_GX_TRACE_FROM=R: the state of N draws from retrace R on.
 starlet::gx_fifo::Diagnostics gpu_diagnostics() {
     starlet::gx_fifo::Diagnostics d;
     d.stats = std::getenv("TWW_GPU_STATS") != nullptr;
@@ -611,7 +590,6 @@ starlet::gx_fifo::Diagnostics gpu_diagnostics() {
     return d;
 }
 
-// The program list shipped beside the executable.
 std::string shipped_program_list() {
     char path[4096];
     const auto size = readlink("/proc/self/exe", path, sizeof path - 1);
@@ -620,11 +598,7 @@ std::string shipped_program_list() {
     return exe.substr(0, exe.rfind('/') + 1) + "programs.list";
 }
 
-// Builds the listed programs the cache lacks before the game starts, behind a
-// progress bar (first launch, new lists, driver updates). A Mali link takes up to
-// about a second; beside the running game it stalls the GL thread, the GPU thread
-// waiting on it and the game's draw-done waits. Programs missing from every list
-// then build in the background while their draws are skipped.
+// A Mali link takes up to about a second and would stall the running game.
 void prepare_programs(starlet::gx::GlesRenderer& renderer, const Display& display) {
     SDL_Window* const window = display.window;
     auto s = renderer.program_builder();
@@ -674,17 +648,16 @@ void prepare_programs(starlet::gx::GlesRenderer& renderer, const Display& displa
     renderer.build_programs_in_background();
 }
 
-// A debugger breakpoint for the end of a timed run (thread backtraces of a hang).
+// A breakpoint for the end of a timed run.
 __attribute__((noinline)) void run_time_over() { asm volatile(""); }
 
-// An instrumented build (-fprofile-generate, for PGO) writes its profile at exit; the exits here
-// end with _Exit, so they write it themselves. Other builds lack the symbol.
+// _Exit skips the profile runtime's exit handler. Other builds lack the symbol.
 extern "C" int __llvm_profile_write_file(void) __attribute__((weak));
 void write_instrumented_profile() {
     if (__llvm_profile_write_file) __llvm_profile_write_file();
 }
 
-// Development: TWW_PROFILE (Starlet's profiler) and TWW_FRAME_TRACE write into TWW_CAPTURE_DIR.
+// TWW_PROFILE and TWW_FRAME_TRACE write into TWW_CAPTURE_DIR.
 std::string capture_dir() {
     const char* dir = std::getenv("TWW_CAPTURE_DIR");
     return dir ? dir : "/tmp";
@@ -712,8 +685,7 @@ int run(int argc, char** argv, int (*guest_main)()) {
     try {
         return run_checked(argc, argv, guest_main);
     } catch (const std::exception& error) {
-        // Threads still hold the renderer and the display: report and leave without
-        // running their destructors.
+        // Threads still hold the renderer and the display, so no destructors run.
         std::fprintf(stderr, "windwaker: %s\n", error.what());
         std::fflush(nullptr);
         std::_Exit(1);
@@ -724,11 +696,11 @@ int run_checked(int argc, char** argv, int (*guest_main)()) {
     const std::string gamedata = argument(argc, argv, 1, "gamedata");
     const std::string saves = argument(argc, argv, 2, "saves");
     const std::string shadercache = argument(argc, argv, 3, "shadercache");
-    // The arena goes first, before the GPU driver and SDL map anything low.
+    // Before the GPU driver and SDL map anything low.
     tww::platform::check_sdk_layout();
     tww::platform::initialize_memory();
     Display display;
-    // The frontend's SIGTERM: card writes in progress finish, then the process exits within 1 s.
+    // A frontend sends SIGTERM and kills the process soon after.
     starlet::host::install_quit_signals();
     starlet::host::on_quit([] {
         starlet::card::finish_card_writes(std::chrono::milliseconds(400));
@@ -747,7 +719,7 @@ int run_checked(int argc, char** argv, int (*guest_main)()) {
     std::printf("Display: %dx%d\n", width, height);
 
     starlet::gx::GlesLimits limits;
-    // The frame is 640x480 (the game's EFB is 640x456 plus the copy rows below it).
+    // The game's EFB is 640x456 plus the copy rows below it.
     limits.efb.height = 480;
     limits.aspect_width = 4;
     limits.aspect_height = 3;
@@ -762,7 +734,6 @@ int run_checked(int argc, char** argv, int (*guest_main)()) {
     limits.direct.builder_policy.request_workers = 2;
     limits.direct.builder_policy.normal_priority = true;
     limits.direct.segment_bytes = 256 * 1024;
-    // This device's own list first: what its player has already reached.
     limits.direct.program_lists = {shadercache + "/programs.list", shipped_program_list()};
     starlet::gx::GlesRenderer renderer(limits);
     prepare_programs(renderer, display);
@@ -783,7 +754,7 @@ int run_checked(int argc, char** argv, int (*guest_main)()) {
     gpu.efb = limits.efb;
     gpu.flush_dirty_state = tww_gx_flush_dirty_state;
     gpu.diagnostics = gpu_diagnostics();
-    // Development: TWW_INLINE_GL runs GL on the GPU thread itself instead of a submission thread.
+    // TWW_INLINE_GL runs GL on the GPU thread.
     static const bool inline_gl = std::getenv("TWW_INLINE_GL") != nullptr;
     gpu.start = [&] {
         if (inline_gl) {
@@ -825,8 +796,7 @@ int run_checked(int argc, char** argv, int (*guest_main)()) {
     tww::platform::load_assets(gamedata);
     tww::game::install_game_heap();
     starlet::card::initialize_cards(saves);
-    // Development: TWW_AUDIO_CAPTURE records what the audio DMA plays to that WAV file,
-    // TWW_GAME_LOG prints the game's OSReport text.
+    // TWW_AUDIO_CAPTURE=FILE records the audio DMA as WAV. TWW_GAME_LOG prints the game's OSReport text.
     if (const char* path = std::getenv("TWW_AUDIO_CAPTURE")) starlet::ai::set_capture(path);
     starlet::os::set_game_log(std::getenv("TWW_GAME_LOG") != nullptr);
     starlet::gx_fifo::set_video_presenter(starlet::gx_fifo::present);
@@ -843,11 +813,9 @@ int run_checked(int argc, char** argv, int (*guest_main)()) {
         game_returned = true;
     });
     guest.detach();
-    // Development: TWW_RUN_SECONDS ends a timed run as the frontend would.
+    // TWW_RUN_SECONDS ends the run as the frontend would.
     const char* run_seconds = std::getenv("TWW_RUN_SECONDS");
     const Uint32 deadline = run_seconds ? SDL_GetTicks() + Uint32(std::atoi(run_seconds)) * 1000 : 0;
-    // The session's shader misses, for tester logs: draws skipped while their program built,
-    // and programs the GL thread linked itself (each a hitch of that link's length).
     auto summarize = [&renderer] {
         const auto s = renderer.stats().direct;
         std::printf("Shaders during play: %llu draws skipped while building, %llu linked on the GL thread (longest %llu ms)\n",

@@ -1,10 +1,8 @@
-/* The GX calls Starlet's gx_fifo leaves to the port: those that write through the decompilation's
- * own GX state, as GXMisc.c has them, and the performance counters, which Starlet's GPU does not
- * model. */
+/* The GX calls that starlet::gx_fifo leaves to the port, as in GXMisc.c. */
 #include <dolphin/gx/GX.h>
 #include <dolphin/os/OS.h>
 
-/* starlet::gx_fifo's GpuSetup::flush_dirty_state: GXFlush's work on the game's own GX state. */
+/* starlet::gx_fifo's GpuSetup::flush_dirty_state. */
 void tww_gx_flush_dirty_state(void) {
     if (gx->dirtyState) {
         __GXSetDirtyState();

@@ -1,4 +1,4 @@
-/* The SDK's matrix library as one header, the name SwitchWaker's helpers include. */
+/* SwitchWaker's helpers include the matrix library by this name. */
 #ifndef TWW_COMPAT_DOLPHIN_MTX_H
 #define TWW_COMPAT_DOLPHIN_MTX_H
 #include "dolphin/mtx/mtx.h"

@@ -1,8 +1,5 @@
-// Button prompts: with an Xbox, PlayStation or Nintendo button layout chosen, the game's GameCube
-// button glyphs draw as Kenney's icons (third_party/kenney-input-prompts) of the buttons that drive
-// them. Glyphs are known by the texture names the game loads them under (tww_prompt_note, from the
-// screen layouts and J2DPicture's name lookups); the 2D renderer asks for the replacement each time
-// it loads a texture (tww_prompt_texture). The game's own data stays as it is.
+// Replaces the game's button glyphs by Kenney's icons when the 2D renderer loads them. A glyph is known by
+// the texture name the game loaded it under.
 #include "tww_button_prompts.h"
 
 #include "dolphin/gx/GX.h"
@@ -45,17 +42,13 @@ constexpr Glyph glyphs[] = {
     {"font_06.bti", slot_z, -1, own},
     {"font_11.bti", slot_start, -1, own},
     {"font_12.bti", slot_a, -1, own},
-    // The control stick's message icons spin or turn to point the way to push: letterless, in the
-    // game's tint, so no letter reads upside down.
+    // The control stick's message icons turn, so they carry no letter.
     {"font_07_01.bti", -1, shared_stick, 0},
     {"font_07_02.bti", -1, shared_stick_tilt_left, 0},
-    // The C stick: the HUD's look hint and messages draw it upright; only the telescope and Picto Box
-    // zoom hint turns it over.
+    // Only the telescope and Picto Box zoom hint turns the C stick over.
     {"font_09.bti", slot_stick_r, -1, own},
     {"font_09_02.bti", slot_stick_r_down, -1, own},
-    // The HUD's button letters (main_parts1.blo), white letters in the game's tint as the GameCube's,
-    // and the sticks drawn upright. The Z button's base carries its letter: the modern layouts draw
-    // their Z letter with it over the game's round button (hud_layout.cpp).
+    // The HUD's button letters (main_parts1.blo). The Z button's base carries its letter (hud_layout.cpp).
     {"ba_a.bti", slot_letter_a, -1, 0},
     {"ba_b.bti", slot_letter_b, -1, 0},
     {"ba_x.bti", slot_letter_x, -1, 0},
@@ -68,8 +61,7 @@ constexpr Glyph glyphs[] = {
 };
 constexpr int glyph_count = sizeof glyphs / sizeof glyphs[0];
 
-// A texture seen under a glyph's name. Archives come and go, so a texture is only replaced while
-// the bytes at its address are still the ones it was noted with.
+// Archives come and go, so a texture is replaced only while its bytes are the ones it was noted with.
 constexpr unsigned fingerprint_bytes = 64;
 struct Entry {
     const ResTIMG* timg;
@@ -81,8 +73,7 @@ Entry entries[max_entries];
 int entry_count = 0, next_reused = 0;
 
 GXTexObj layout_objects[tww::options::button_layout_count - 1][slot_count];
-// The layout the HUD's panes were placed for when it loaded (tww_hud_layout), which the Z letter
-// follows until the next load; GameCube when it has the console's cluster.
+// The layout the HUD was placed for; the Z letter follows it until the next load.
 int hud_layout = tww::options::gamecube;
 GXTexObj shared_objects[shared_count];
 bool objects_ready = false;
@@ -158,7 +149,7 @@ GXTexObj* tww_prompt_texture(const ResTIMG* timg, unsigned* flags) {
 
 namespace {
 
-// The look hint's copy: a ResTIMG header, then GX_TF_RGBA8 texels at image offset 0x20.
+// A ResTIMG header, then GX_TF_RGBA8 texels at 0x20.
 constexpr unsigned hint_width = 128, hint_height = 32, hint_header = 0x20;
 alignas(32) unsigned char hint_copy[hint_header + hint_width * hint_height * 4];
 // camera_self.bti draws the C stick in columns 27-52 and rows 0-24, the eye from column 55.
@@ -195,7 +186,7 @@ void put(unsigned char* tiles, unsigned width, unsigned x, unsigned y, Rgba c) {
     t[33] = c.b;
 }
 
-// Bilinear sample of a square RGBA8 image of side `size` at texel coordinates (u, v).
+// Bilinear, for a square RGBA8 image of side `size`.
 Rgba sample(const unsigned char* tiles, unsigned size, float u, float v) {
     const float x = u - 0.5f, y = v - 0.5f;
     const int x0 = int(x < 0 ? x - 1 : x), y0 = int(y < 0 ? y - 1 : y);
@@ -239,14 +230,14 @@ const ResTIMG* tww_prompt_camera_hint(const ResTIMG* timg) {
             if (x >= hint_stick_end && index < colours) c = palette_colour(palette_format, be16(palette + 2 * index));
             put(tiles, hint_width, x, y, c);
         }
-    // The layout's right stick pushed up, from the icon's 32x32 mip level.
+    // From the icon's 32x32 mip level.
     const Icon& icon = layout_icons[layout - 1][slot_stick_r_up];
     const unsigned char* level1 = icon.data + icon.width * icon.height * 4;
     const float scale = 32.0f / hint_stick_size;
     for (unsigned y = 0; y < hint_stick_size; ++y)
         for (unsigned x = 0; x < hint_stick_size; ++x)
             put(tiles, hint_width, hint_stick_x + x, y, sample(level1, 32, (x + 0.5f) * scale, (y + 0.5f) * scale));
-    // The original header with the format, palette and image offset of the copy (big-endian).
+    // Big-endian, as in the original header.
     std::memcpy(hint_copy, src, hint_header);
     hint_copy[0] = GX_TF_RGBA8;
     std::memset(hint_copy + 8, 0, 8);

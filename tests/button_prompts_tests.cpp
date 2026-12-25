@@ -1,5 +1,3 @@
-// Button prompt glyphs (src/game/button_prompts.cpp): which icon each glyph name draws as under each
-// layout, its flags, and textures whose memory changed.
 #include "dolphin/gx/GX.h"
 #include "game/player_options.hpp"
 #include "tww_button_prompts.h"
@@ -146,7 +144,7 @@ int main() {
     tww_prompt_note("heart.bti", &a);
     check(!tww_prompt_texture(&a, nullptr), "the address reused by another texture is not replaced");
 
-    // A camera_self.bti-shaped texture: 128x32 C8, an RGB5A3 palette of one opaque white colour.
+    // Like camera_self.bti: 128x32 C8, an RGB5A3 palette of one opaque white colour.
     static unsigned char hint[0x20 + 128 * 32 + 32];
     hint[0] = GX_TF_C8;
     hint[2] = 0, hint[3] = 128, hint[5] = 32;

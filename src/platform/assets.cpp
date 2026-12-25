@@ -1,7 +1,4 @@
-// The data arrays the game's code carries in main.dol and its RELs (display lists, textures,
-// vertex tables), read from the player's extracted disc at start-up. The executable holds their
-// declarations only (the stub headers SwitchWaker's gen_asset_stubs.py writes from the
-// decompilation's configuration). Adapted from SwitchWaker's pc_assets.cpp (MIT).
+// Adapted from SwitchWaker's pc_assets.cpp (MIT).
 #include "platform/assets.hpp"
 
 #include "starlet/disc/sha1.hpp"
@@ -201,8 +198,7 @@ void fill_locked(State& st, void* array, std::uint32_t size, std::uint32_t id) {
 
 }
 
-// Called by the stub headers: during static initialization the array is recorded and filled once
-// the disc is read; inside a function (first call, after the load) it is filled at once.
+// Called by the stub headers. During static initialisation the array is recorded and filled later.
 bool cos_asset_fill(void* array, unsigned int size, unsigned int id) {
     State& st = state();
     std::lock_guard<std::mutex> guard(st.lock);

@@ -1,9 +1,6 @@
-// Vertex arrays the game fills with native numbers (SwitchWaker's host-order arrays: computed
-// geometry and the converted asset tables). Starlet's GX reads a registered array as host order;
-// registrations made during one game frame are released at the first registration of a later one,
-// in command order, so memory freed and reused for big-endian data is read as such again. A draw
-// sets its arrays one call after another and may reuse one set earlier in the frame, so a frame,
-// not a retrace (which can fall between those calls), bounds a registration.
+// Starlet reads a registered array in host order. A registration ends at the first one of a later game frame,
+// so memory reused for big-endian data is read as such again. A retrace can fall between the calls of one
+// draw, so it cannot bound a registration.
 #include "starlet/compat/gx_fifo.h"
 
 #include <dolphin/gx/GX.h>
@@ -16,14 +13,14 @@ struct Registration {
     const void* base;
     unsigned long bytes;
 };
-// Guest code calls this; a fixed table keeps the game heap out of it.
+// A fixed table keeps guest code off the game heap.
 Registration registered[4096];
 std::size_t count = 0;
 unsigned long frame = 0;
 unsigned long epoch = ~0ul;
 }
 
-// The game's main loop, at the start of each game frame (pc_frame_begin).
+// At the start of each game frame (pc_frame_begin).
 extern "C" void tww_gx_arrays_frame_begin() { ++frame; }
 
 extern "C" void tww_gx_host_array(const void* base, unsigned long bytes) {
@@ -53,8 +50,7 @@ extern "C" void tww_gx_host_array(const void* base, unsigned long bytes) {
     starlet_gx_host_order_array(base, bytes);
 }
 
-// The matrix and light arrays (GX_POS_MTX_ARRAY and up) feed indexed XF loads, which Starlet reads
-// as host order already; only vertex attribute arrays are registered.
+// Starlet already reads indexed XF loads (GX_POS_MTX_ARRAY and up) in host order.
 extern "C" void tww_gx_set_array(int attr, const void* base, unsigned long bytes, unsigned char stride, int host_order) {
     GXSetArray(GXAttr(attr), const_cast<void*>(base), stride);
     if (host_order && attr < GX_POS_MTX_ARRAY) tww_gx_host_array(base, bytes);

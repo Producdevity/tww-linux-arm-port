@@ -22,7 +22,7 @@ index efc6f0c..687183d 100644
  }
  
  #ifdef __MWERKS__
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  asm void PSMTXCopy(const register Mtx src, register Mtx dst) {
      psq_l f0, 0(src), 0, 0
      psq_st f0, 0(dst), 0, 0
@@ -38,7 +38,7 @@ index efc6f0c..687183d 100644
  }
  
  #ifdef __MWERKS__
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  asm void PSMTXConcat(const register Mtx a, const register Mtx b, register Mtx ab) {
      nofralloc
      stwu r1, -64(r1)
@@ -54,7 +54,7 @@ index efc6f0c..687183d 100644
  #pragma optimization_level 1
  // This function will not compile at optimization level 0
  #endif
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  void PSMTXConcatArray(const register Mtx a, const register Mtx* srcBase, register Mtx* dstBase, register u32 count) {
      register f32 va0, va1, va2, va3, va4, va5;
      register f32 vb0, vb1, vb2, vb3, vb4, vb5;
@@ -70,7 +70,7 @@ index efc6f0c..687183d 100644
  }
  
  #ifdef __MWERKS__
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  void PSMTXTranspose(const register Mtx src, register Mtx xPose) {
      register f32 c_zero = 0;
      register f32 row0a;
@@ -86,7 +86,7 @@ index efc6f0c..687183d 100644
  }
  
  #ifdef __MWERKS__
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  asm u32 PSMTXInverse(const register Mtx src, register Mtx inv) {
      psq_l f0, 0(src), 1, 0
      psq_l f1, 4(src), 0, 0
@@ -102,7 +102,7 @@ index efc6f0c..687183d 100644
  }
  
  #ifdef __MWERKS__
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  asm u32 PSMTXInvXpose(const register Mtx src, register Mtx invX) {
  	psq_l f0, 0(src), 1, 0
  	psq_l f1, 4(src), 0, 0
@@ -118,7 +118,7 @@ index efc6f0c..687183d 100644
  }
  
  #ifdef __MWERKS__
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  void PSMTXRotRad(Mtx m, u8 axis, f32 rad) {
      f32 sinA, cosA;
      sinA = sinf(rad);
@@ -134,7 +134,7 @@ index efc6f0c..687183d 100644
  }
  
  #ifdef __MWERKS__
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  void PSMTXRotTrig(register Mtx m, register u8 axis, register f32 sinA, register f32 cosA) {
      register f32 fc0, fc1, nsinA;
      register f32 fw0, fw1, fw2, fw3;
@@ -150,7 +150,7 @@ index efc6f0c..687183d 100644
      }
  }
  
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  void PSMTXRotAxisRad(Mtx m, const Vec* axis, f32 rad) {
      f32 sinT, cosT;
  
@@ -166,7 +166,7 @@ index efc6f0c..687183d 100644
  }
  
  #ifdef __MWERKS__
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  void PSMTXTrans(register Mtx m, register f32 xT, register f32 yT, register f32 zT) {
      register f32 c0 = 0.0f;
      register f32 c1 = 1.0f;
@@ -182,7 +182,7 @@ index efc6f0c..687183d 100644
  }
  
  #ifdef __MWERKS__
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  asm void PSMTXTransApply(const register Mtx src, register Mtx dst, register f32 xT, register f32 yT, register f32 zT) {
      nofralloc
      psq_l fp4, 0(src), 0, 0
@@ -198,7 +198,7 @@ index efc6f0c..687183d 100644
  }
  
  #ifdef __MWERKS__
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  void PSMTXScale(register Mtx m, register f32 xS, register f32 yS, register f32 zS) {
      register f32 c0 = 0.0f;
  
@@ -214,7 +214,7 @@ index efc6f0c..687183d 100644
  }
  
  #ifdef __MWERKS__
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  asm void PSMTXScaleApply(const register Mtx src, register Mtx dst, register f32 xS, register f32 yS, register f32 zS) {
      nofralloc
      frsp xS, xS
@@ -230,7 +230,7 @@ index efc6f0c..687183d 100644
  }
  
  #ifdef __MWERKS__
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  void PSMTXQuat(register Mtx m, const register Quaternion* q) {
      register f32 c_zero, c_one, c_two, scale;
      register f32 tmp0, tmp1, tmp2, tmp3, tmp4;
@@ -266,7 +266,7 @@ index e4efaee..3aed49d 100644
  #endif
  
  #ifdef __MWERKS__
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  asm void PSMTXMultVecArray(const register Mtx m, const register Vec* srcBase, register Vec* dstBase, register u32 count) {
      nofralloc
      psq_l f13, 0x0(m), 0, 0
@@ -282,7 +282,7 @@ index e4efaee..3aed49d 100644
  }
  
  #ifdef __MWERKS__
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  asm void PSMTXMultVecSR(const register Mtx m, const register Vec* src, register Vec* dst) {
      nofralloc
      psq_l f0, 0x0(m), 0, 0
@@ -298,7 +298,7 @@ index e4efaee..3aed49d 100644
  }
  
  #ifdef __MWERKS__
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  asm void PSMTXMultVecArraySR(const register Mtx m, const register Vec* srcBase, register Vec* dstBase, register u32 count) {
      nofralloc
      psq_l f13, 0x0(m), 0, 0
@@ -331,7 +331,7 @@ index eb5f065..8430ec7 100644
  }
  
  #ifdef __MWERKS__
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  void PSQUATNormalize(const register Quaternion* src, register Quaternion* unit) {
      register f32 sxy, szw;
      register f32 mag, rsqmag;
@@ -347,7 +347,7 @@ index eb5f065..8430ec7 100644
  }
  
  #ifdef __MWERKS__
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  void PSQUATInverse(const register Quaternion* src, register Quaternion* inv) {
      register f32 sxy, szw;
      register f32 izz, iww;
@@ -383,7 +383,7 @@ index c9b42cc..18036bf 100644
  }
  
  #ifdef __MWERKS__
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  asm void PSVECSubtract(const register Vec* a, const register Vec* b, register Vec* a_b) {
      psq_l f2, Vec.x(a), 0, 0
      psq_l f4, Vec.x(b), 0, 0
@@ -399,7 +399,7 @@ index c9b42cc..18036bf 100644
  }
  
  #ifdef __MWERKS__
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  void PSVECScale(const register Vec* src, register Vec* dst, register f32 scale) {
      register f32 vxy, vz, rxy, rz;
  
@@ -415,7 +415,7 @@ index c9b42cc..18036bf 100644
  }
  
  #ifdef __MWERKS__
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  void PSVECNormalize(const register Vec* src, register Vec* unit) {
      register float c_half = 0.5f;
      register float c_three = 3.0f;
@@ -431,7 +431,7 @@ index c9b42cc..18036bf 100644
  }
  
  #ifdef __MWERKS__
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  f32 PSVECSquareMag(const register Vec* v) {
      register f32 vxy, vzz, sqmag;
  
@@ -446,7 +446,7 @@ index c9b42cc..18036bf 100644
  }
  
  #ifdef __MWERKS__
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  f32 PSVECMag(const register Vec* v) {
      register f32 vxy, vzz;
      register f32 sqmag, rmag;
@@ -462,7 +462,7 @@ index c9b42cc..18036bf 100644
  }
  
  #ifdef __MWERKS__
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  asm f32 PSVECDotProduct(const register Vec* a, const register Vec* b) {
      psq_l f2, Vec.y(a), 0, 0
      psq_l f3, Vec.y(b), 0, 0
@@ -478,7 +478,7 @@ index c9b42cc..18036bf 100644
  }
  
  #ifdef __MWERKS__
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  asm void PSVECCrossProduct(const register Vec* a, const register Vec* b, register Vec* axb) {
      psq_l f1, Vec.x(b), 0, 0
      lfs f2, Vec.z(a)
@@ -494,7 +494,7 @@ index c9b42cc..18036bf 100644
  }
  
  #ifdef __MWERKS__
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  f32 PSVECSquareDistance(const register Vec* a, const register Vec* b) {
      register f32 v0yz, v1yz, v0xy, v1xy, dyz, dxy;
      register f32 sqdist;
@@ -509,7 +509,7 @@ index c9b42cc..18036bf 100644
  }
  
  #ifdef __MWERKS__
-+#if !TARGET_PC /* native PS bodies: src/platform/sdk_mtx.c */
++#if !TARGET_PC
  f32 PSVECDistance(const register Vec* a, const register Vec* b) {
      register f32 v0yz, v1yz, v0xy, v1xy, dyz, dxy;
      register f32 sqdist, rdist;

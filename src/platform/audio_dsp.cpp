@@ -1,12 +1,6 @@
-// The console's audio DSP: Starlet's model of the game's JASystem microcode (starlet::dsp) behind
-// the SDK's DSP calls, with starlet::os interrupts, starlet::ar's ARAM and the game's memory.
-// JAudio's own DSP driver (dspproc.c, dsptask.c, osdsp.c, osdsp_task.c) talks to it; the audio
-// interface that plays the mixed frames is starlet::ai.
-//
-// Development: TWW_DSP_RECORD=FILE records what the CPU hands the model, for Starlet's
-// tools/dsp_replay; TWW_AUDIO_DUMP=SECONDS writes the first SECONDS (at most 600) of what the AI
-// plays as TWW_CAPTURE_DIR/tww-audio.wav (32 kHz stereo PCM16); TWW_AUDIO_DSP_STATS=1 logs the
-// model's CPU time every 10 s.
+// TWW_DSP_RECORD=FILE records the DSP's input for Starlet's tools/dsp_replay.
+// TWW_AUDIO_DUMP=SECONDS writes the first SECONDS (at most 600) of audio to TWW_CAPTURE_DIR/tww-audio.wav.
+// TWW_AUDIO_DSP_STATS=1 logs the model's CPU time every 10 s.
 #include "starlet/ai/ai.hpp"
 #include "starlet/ar/ar.hpp"
 #include "starlet/dsp/microcode.hpp"
@@ -35,19 +29,17 @@ namespace {
 
 using starlet::dsp::DmaData;
 
-// The game's MEM1 (memory.cpp) as Starlet's physical addresses.
 constexpr std::uint32_t kMainSize = 0x0C000000;
 constexpr std::uint32_t kPhysicalMask = 0x3FFFFFFF;
 constexpr std::uint32_t kResetLoad = 0x01000000;
 
-// The DSP control register: the DSP, ARAM and AI interrupts (0x80, 0x20, 0x08) are acknowledged
-// by writing 1; PIINT (0x2) interrupts the DSP.
+// Writing 1 acknowledges the DSP, ARAM and AI interrupts (0x80, 0x20, 0x08); PIINT (0x2) interrupts the DSP.
 constexpr u16 kControlAcknowledge = 0xA8;
 constexpr u16 kControlCpuInterrupt = 0x2;
 
 class Recording {
 public:
-    // Opened before the game runs, so the record holds every ARAM transfer.
+    // Before the game runs, so the record holds every ARAM transfer.
     Recording() {
         const char* path = std::getenv("TWW_DSP_RECORD");
         if (!path) return;
@@ -67,7 +59,7 @@ public:
     bool active() const { return recorder_.active(); }
     starlet::dsp::Recorder& recorder() { return recorder_; }
 
-    // The console's boot ROM handshake and task upload, as the SDK's __DSP_boot_task performs it.
+    // The boot ROM's handshake and task upload, as in the SDK's __DSP_boot_task.
     void boot(const DSPTaskInfo& task, std::uint32_t hash, u16 control) {
         // Leaving reset, the DSP loads 4 KiB from 0x01000000 into its instruction memory.
         recorder_.main_access(kResetLoad, shadow_.data() + kResetLoad, 0x1000);
@@ -84,7 +76,6 @@ public:
         recorder_.microcode(hash, iram, task.iram_length, u16(task.dsp_init_vector));
     }
 
-    // Main memory as the DSP's DMA sees it, for the model's access at `address`.
     void read(std::uint32_t address, std::uint32_t bytes, DmaData data) {
         if (address + std::uint64_t(bytes) > kMainSize) return;
         recorder_.main_access(address, fill(address, bytes, data), bytes);
@@ -139,12 +130,12 @@ public:
             starlet::os::hardware_to_native(Recording::physical(task->iram_mmem_addr), task->iram_length));
         const std::uint32_t hash = iram ? starlet::dsp::microcode_hash(iram, task->iram_length) : 0;
         starlet::dsp::Options options;
-        // A render thread: inline rendering on the guest thread cost about 1.3% of frames on the
-        // H700. A recording needs every DMA between the mails that bound it.
+        // Inline rendering on the guest thread cost about 1.3% of frames on the H700. A recording needs every
+        // DMA between the mails that bound it.
         options.render_inline = Recording::instance().active();
         if (const char* stats = std::getenv("TWW_AUDIO_DSP_STATS")) options.verbosity = std::atoi(stats);
-        // JAudio's audio thread queues one message per AI interrupt in a 16-entry queue; queued
-        // interrupts after a long stall would fill it and drop the DSP's frame message.
+        // Queued AI interrupts after a long stall would fill JAudio's 16-entry queue and drop the DSP's frame
+        // message.
         starlet::ai::latch_interrupts(true);
         if (Recording::instance().active()) Recording::instance().boot(*task, hash, control_);
         model_ = starlet::dsp::create_microcode(hash, *this, options);
@@ -154,7 +145,7 @@ public:
         }
         model_->start();
     }
-    // The model and the recorder allocate on the calling guest thread: from malloc, not a game heap.
+    // Called on guest threads, where operator new would use a game heap.
     void mail_to_dsp(std::uint32_t mail) {
         starlet::os::host_allocation_scope host;
         if (Recording::instance().active()) Recording::instance().recorder().mail_in(mail);
@@ -171,8 +162,7 @@ public:
         std::lock_guard<std::mutex> lock(mutex_);
         return !from_dsp_.empty();
     }
-    // A mail with the interrupt raises it when it reaches the mailbox, after the CPU has read the
-    // ones before it.
+    // The interrupt comes when the mail reaches the mailbox, after the CPU has read the ones before it.
     std::uint32_t read_mail() {
         bool raise = false;
         {
@@ -201,7 +191,6 @@ public:
         raise_cpu_interrupt();
     }
     void post_interrupt() override { raise_interrupt(); }
-    // Every DMA goes through read_main and write_main.
     std::uint8_t* main_memory(std::uint32_t, std::uint32_t) override { return nullptr; }
     bool read_main(std::uint32_t address, std::uint16_t* words, std::uint32_t count, DmaData data) override {
         address &= kPhysicalMask;
@@ -250,7 +239,7 @@ private:
     u16 control_ = 0x0950;
 };
 
-// Never destroyed: guest threads may still use it while the process exits.
+// Never destroyed: guest threads may still use it at exit.
 Dsp& dsp = *new Dsp();
 
 std::FILE* audio_dump = nullptr;
@@ -313,8 +302,7 @@ void start_audio_dump() {
 
 }
 
-// The SDK's DSP calls (dsp.c, dsp_task.c). The game runs only the audio task, so there is no task
-// switching.
+// The SDK's DSP calls (dsp.c, dsp_task.c). Only the audio task runs, so there is no task switching.
 DSPTaskInfo* __DSP_curr_task;
 DSPTaskInfo* __DSP_first_task;
 DSPTaskInfo* __DSP_last_task;

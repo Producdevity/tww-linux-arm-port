@@ -1,7 +1,5 @@
-// The game's operator new and delete over JKRHeap. Starlet owns the global forms and routes guest
-// threads' allocations here once the game has a current heap (before that, and for host work, to
-// the host allocator). Native operator new returns memory aligned for any type (16 bytes); the
-// forms that name an alignment or a heap keep the game's.
+// Starlet's global operators call these on guest threads once the game has a current heap. Plain new returns
+// 16-byte alignment, as native code expects.
 #include "game/game_heap.hpp"
 
 #include "starlet/os/host_allocation.hpp"

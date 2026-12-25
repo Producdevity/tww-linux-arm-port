@@ -1,6 +1,5 @@
-# windwaker-setup prepares gamedata/ from the user's disc image on the device.
 get_filename_component(tww_setup_root "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
-# The supported main.dol is the one the decompilation's configuration records.
+# The main.dol recorded in the decompilation's configuration.
 file(STRINGS "${tww_setup_root}/third_party/tww/config/GZLE01/config.yml" tww_setup_dol_line REGEX "^hash: " LIMIT_COUNT 1)
 string(REGEX REPLACE "^hash: ([0-9a-f]+).*" "\\1" tww_setup_dol_sha1 "${tww_setup_dol_line}")
 string(LENGTH "${tww_setup_dol_sha1}" tww_setup_dol_sha1_length)

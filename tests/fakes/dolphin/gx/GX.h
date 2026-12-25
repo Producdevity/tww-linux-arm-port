@@ -1,5 +1,4 @@
-// The part of the SDK's GX that the port's own code uses (src/graphics/gx_arrays.cpp,
-// src/game/button_prompts.cpp), for host tests.
+// The part of the SDK's GX that the tested code uses.
 #pragma once
 #include "dolphin/gx/GXStruct.h"
 typedef unsigned char u8;

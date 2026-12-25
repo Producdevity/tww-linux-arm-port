@@ -1,6 +1,3 @@
-# The console underneath the game. Starlet's SDK modules provide the OS, disc, controllers, ARAM,
-# audio interface, memory card, THP decoding and the GX hardware layer; this port binds them
-# (src/platform, src/graphics).
 find_package(Threads REQUIRED)
 file(GLOB tww_platform_sources CONFIGURE_DEPENDS
   "${CMAKE_SOURCE_DIR}/src/platform/*.cpp" "${CMAKE_SOURCE_DIR}/src/platform/*.c"

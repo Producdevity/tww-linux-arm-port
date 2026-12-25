@@ -25,12 +25,11 @@ diff --git a/include/d/actor/d_a_movie_player.h b/include/d/actor/d_a_movie_play
 index cc4077a..3e0c30f 100644
 --- a/include/d/actor/d_a_movie_player.h
 +++ b/include/d/actor/d_a_movie_player.h
-@@ -22,7 +22,12 @@ typedef u8 THPSample;
+@@ -22,7 +22,11 @@ typedef u8 THPSample;
  typedef s16 THPCoeff;
  typedef f32 THPQuantTab[64];
  
 +#if TARGET_PC
-+/* Starlet's SDK decoder (d_a_movie_player.cpp). */
 +u32 THPAudioDecode(s16* audioBuffer, u8* audioFrame, s32 flag);
 +#else
  static u32 THPAudioDecode(s16* audioBuffer, u8* audioFrame, s32 flag);
@@ -85,14 +84,13 @@ diff --git a/src/JSystem/JKernel/JKRThread.cpp b/src/JSystem/JKernel/JKRThread.c
 index 9c09d65..b18b8ed 100644
 --- a/src/JSystem/JKernel/JKRThread.cpp
 +++ b/src/JSystem/JKernel/JKRThread.cpp
-@@ -156,6 +156,14 @@ void JKRThreadSwitch::callback(OSThread* current, OSThread* next) {
+@@ -156,6 +156,13 @@ void JKRThreadSwitch::callback(OSThread* current, OSThread* next) {
          if (thread->getThreadRecord() == next) {
              if (sManager->mSetNextHeap) {
                  JKRHeap* next_heap = thread->getCurrentHeap();
 +#if TARGET_PC
-+                // A record that has not saved a heap yet keeps the current one, as the demo version
-+                // does: the main thread has two records (JFWSystem's and the game's), and Starlet
-+                // switches to it before the second one was ever switched away from.
++                // The main thread has two records (JFWSystem's and the game's), and Starlet switches to it
++                // before the second one has saved a heap.
 +                if (!next_heap) {
 +                    next_heap = JKRHeap::getCurrentHeap();
 +                }
@@ -109,7 +107,7 @@ index f08b9e0..0fa1379 100644
  #endif
  
 +#if TARGET_PC
-+/* The SDK's THP decoder, which the actor carries as its own copy (Gekko assembly): Starlet's. */
++/* Starlet's THP decoder. */
 +BOOL THPInit();
 +s32 THPVideoDecode(void* file, void* tileY, void* tileU, void* tileV, void* work);
 +u32 THPAudioDecode(s16* audioBuffer, u8* audioFrame, s32 flag);
@@ -137,13 +135,12 @@ index 2b4f389..b3cee15 100644
  
  #include <string.h>
  #include <stdio.h>
-@@ -250,7 +251,14 @@ void mDoMemCdRWm_BuildHeader(mDoMemCdRWm_HeaderData* header) {
+@@ -250,7 +251,13 @@ void mDoMemCdRWm_BuildHeader(mDoMemCdRWm_HeaderData* header) {
      snprintf(header->info, sizeof(header->info), HEADER_COMMENT, cal.month + 1, cal.day_of_month);
  #endif
      mDoDvdThd_mountArchive_c* cmd = mDoDvdThd_mountArchive_c::create("/res/CardIcon/cardicon.arc", 0, NULL);
 +#if TARGET_PC
-+    // The console's CPU takes the DVD interrupt inside this spin; Starlet's guest threads take
-+    // interrupts in OS calls, so the wait gives the CPU up until the next retrace.
++    // Guest threads take the DVD interrupt in OS calls only, so give the CPU up until the next retrace.
 +    while (!cmd->sync())
 +        VIWaitForRetrace();
 +#else
@@ -185,7 +182,7 @@ index b1938b2..de7a7d9 100644
  #if TARGET_PC
 -// Aurora declares extern "C" int aurora_main(int, char*[]); the signature must match it.
 -int main(int argc, char* argv[]) {
-+/* The console's main(), run on Starlet's guest CPU by the port's executable. */
++/* Run on Starlet's guest CPU by the port. */
 +int tww_game_main(int argc, char* argv[]) {
  #else
  int main(int argc, const char* argv[]) {

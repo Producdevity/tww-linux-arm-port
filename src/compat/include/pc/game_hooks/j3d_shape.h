@@ -1,5 +1,4 @@
-/* In place of SwitchWaker's header of the same name: J3DShape's array base loads as on the
- * console. */
+/* Replaces SwitchWaker's header: J3DShape's array base loads as on the console. */
 #ifndef PC_GAME_HOOKS_J3D_SHAPE_H
 #define PC_GAME_HOOKS_J3D_SHAPE_H
 

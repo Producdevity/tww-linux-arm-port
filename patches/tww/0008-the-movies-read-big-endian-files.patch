@@ -1,7 +1,7 @@
 diff --git a/src/d/actor/d_a_movie_player.cpp b/src/d/actor/d_a_movie_player.cpp
 --- a/src/d/actor/d_a_movie_player.cpp
 +++ b/src/d/actor/d_a_movie_player.cpp
-@@ -21,9 +21,18 @@
+@@ -21,9 +21,17 @@
  #include "dolphin/ai/ai.h"
  #include "JSystem/JAudio/JASAiCtrl.h"
  #include "JSystem/JKernel/JKRExpHeap.h"
@@ -12,7 +12,6 @@ diff --git a/src/d/actor/d_a_movie_player.cpp b/src/d/actor/d_a_movie_player.cpp
 +    return *(BE(s32)*)readBuf->ptr;
 +}
 +
-+// The movie file is big-endian; these words are read into host structs.
 +static void daMP_ReadWords(void* words, s32 count) {
 +    u32* word = (u32*)words;
 +    for (s32 i = 0; i < count; i++) {
@@ -21,7 +20,7 @@ diff --git a/src/d/actor/d_a_movie_player.cpp b/src/d/actor/d_a_movie_player.cpp
  }
  
  static u8 THPStatistics[1120];
-@@ -2835,10 +2844,10 @@ static void daMP_PushDecodedTextureSet(void* r3) {
+@@ -2835,10 +2843,10 @@ static void daMP_PushDecodedTextureSet(void* r3) {
  static void daMP_VideoDecode(daMP_THPReadBuffer* readBuffer) {
      THPTextureSet* textureSet;
      s32 i;
@@ -34,7 +33,7 @@ diff --git a/src/d/actor/d_a_movie_player.cpp b/src/d/actor/d_a_movie_player.cpp
      tile = &readBuffer->ptr[daMP_ActivePlayer.compInfo.numComponents * 4] + 8;
      textureSet = (THPTextureSet*)daMP_PopFreeTextureSet();
  
-@@ -2927,10 +2936,10 @@ static void daMP_VideoDecoderForOnMemory(void* param_0) {
+@@ -2927,10 +2935,10 @@ static void daMP_VideoDecoderForOnMemory(void* param_0) {
                      if ((daMP_ActivePlayer.playFlag & 1) == 0)
                          break;
  
@@ -47,7 +46,7 @@ diff --git a/src/d/actor/d_a_movie_player.cpp b/src/d/actor/d_a_movie_player.cpp
                      readBuffer.ptr += readSize;
                      readSize = size;
                  }
-@@ -2946,13 +2955,13 @@ static void daMP_VideoDecoderForOnMemory(void* param_0) {
+@@ -2946,13 +2954,13 @@ static void daMP_VideoDecoderForOnMemory(void* param_0) {
                      % daMP_ActivePlayer.header.numFrames;
          if (remaining == daMP_ActivePlayer.header.numFrames - 1) {
              if ((daMP_ActivePlayer.playFlag & 1)) {
@@ -63,7 +62,7 @@ diff --git a/src/d/actor/d_a_movie_player.cpp b/src/d/actor/d_a_movie_player.cpp
              readBuffer.ptr += readSize;
              readSize = size;
          }
-@@ -3040,10 +3049,10 @@ static void daMP_PushDecodedAudioBuffer(void* buffer) {
+@@ -3040,10 +3048,10 @@ static void daMP_PushDecodedAudioBuffer(void* buffer) {
  static void daMP_AudioDecode(daMP_THPReadBuffer* readBuffer) {
      THPAudioBuffer* audioBuf;
      s32 i;
@@ -76,7 +75,7 @@ diff --git a/src/d/actor/d_a_movie_player.cpp b/src/d/actor/d_a_movie_player.cpp
      audioData = &readBuffer->ptr[daMP_ActivePlayer.compInfo.numComponents * 4] + 8;
      audioBuf = (THPAudioBuffer*)daMP_PopFreeAudioBuffer();
  
-@@ -3094,13 +3103,13 @@ static void daMP_AudioDecoderForOnMemory(void* param_0) {
+@@ -3094,13 +3102,13 @@ static void daMP_AudioDecoderForOnMemory(void* param_0) {
          remaining = (frame + daMP_ActivePlayer.initReadFrame) % daMP_ActivePlayer.header.numFrames;
          if (remaining == daMP_ActivePlayer.header.numFrames - 1) {
              if ((daMP_ActivePlayer.playFlag & 1)) {
@@ -92,7 +91,7 @@ diff --git a/src/d/actor/d_a_movie_player.cpp b/src/d/actor/d_a_movie_player.cpp
              readBuffer.ptr += readSize;
              readSize = size;
          }
-@@ -3531,6 +3540,7 @@ static BOOL daMP_THPPlayerOpen(const char* filename, BOOL onMemory) {
+@@ -3531,6 +3539,7 @@ static BOOL daMP_THPPlayerOpen(const char* filename, BOOL onMemory) {
      }
  
      memcpy(&daMP_ActivePlayer.header, daMP_WorkBuffer, sizeof(THPHeader));
@@ -100,7 +99,7 @@ diff --git a/src/d/actor/d_a_movie_player.cpp b/src/d/actor/d_a_movie_player.cpp
  
      if (strcmp(daMP_ActivePlayer.header.magic, "THP") != 0) {
  #if VERSION > VERSION_DEMO
-@@ -3565,6 +3575,7 @@ static BOOL daMP_THPPlayerOpen(const char* filename, BOOL onMemory) {
+@@ -3565,6 +3574,7 @@ static BOOL daMP_THPPlayerOpen(const char* filename, BOOL onMemory) {
      }
  
      memcpy(&daMP_ActivePlayer.compInfo, daMP_WorkBuffer, sizeof(THPFrameCompInfo));
@@ -108,7 +107,7 @@ diff --git a/src/d/actor/d_a_movie_player.cpp b/src/d/actor/d_a_movie_player.cpp
  #if VERSION > VERSION_DEMO
      offset = compOffset;
  #endif
-@@ -3584,6 +3595,7 @@ static BOOL daMP_THPPlayerOpen(const char* filename, BOOL onMemory) {
+@@ -3584,6 +3594,7 @@ static BOOL daMP_THPPlayerOpen(const char* filename, BOOL onMemory) {
              }
  
              memcpy(&daMP_ActivePlayer.videoInfo, daMP_WorkBuffer, sizeof(THPVideoInfo));
@@ -116,7 +115,7 @@ diff --git a/src/d/actor/d_a_movie_player.cpp b/src/d/actor/d_a_movie_player.cpp
              offset += sizeof(THPVideoInfo);
              break;
          case 1:
-@@ -3596,6 +3608,7 @@ static BOOL daMP_THPPlayerOpen(const char* filename, BOOL onMemory) {
+@@ -3596,6 +3607,7 @@ static BOOL daMP_THPPlayerOpen(const char* filename, BOOL onMemory) {
              }
  
              memcpy(&daMP_ActivePlayer.audioInfo, daMP_WorkBuffer, sizeof(THPAudioInfo));
@@ -124,7 +123,7 @@ diff --git a/src/d/actor/d_a_movie_player.cpp b/src/d/actor/d_a_movie_player.cpp
              daMP_ActivePlayer.audioExist = 1;
              offset += sizeof(THPAudioInfo);
              break;
-@@ -3892,9 +3905,9 @@ static BOOL daMP_THPPlayerPrepare(s32 frame, s32 flag, s32 audioTrack) {
+@@ -3892,9 +3904,9 @@ static BOOL daMP_THPPlayerPrepare(s32 frame, s32 flag, s32 audioTrack) {
                      return FALSE;
                  }
  

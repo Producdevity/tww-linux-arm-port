@@ -9,9 +9,8 @@ import struct
 import sys
 import zlib
 
-# The icon of the button that drives each GameCube button under the port's controller mapping
-# (src/application/host_app.cpp): A east, B south, X north, Y west, L and R the shoulders, Z either
-# trigger. The slot order is button_prompts.cpp's Slot.
+# The button that drives each GameCube button in src/application/host_app.cpp, in the order of
+# button_prompts.cpp's Slot.
 SLOTS = ('a', 'b', 'x', 'y', 'l', 'r', 'z', 'start', 'stick_l', 'stick_r', 'stick_r_down', 'stick_r_up')
 LAYOUTS = (
     ('xbox', ('xbox_button_color_b', 'xbox_button_color_a', 'xbox_button_color_y', 'xbox_button_color_x',
@@ -26,14 +25,13 @@ LAYOUTS = (
                   'switch_button_r', 'switch_button_zr', 'switch_button_plus', 'switch_stick_l', 'switch_stick_r',
                   'switch_stick_r_down', 'switch_stick_r_up')),
 )
-# Letterless control sticks for the message icons the game turns; button_prompts.cpp's Shared order.
+# The game turns these, so they carry no letter. The order of button_prompts.cpp's Shared.
 SHARED = ('generic_stick', 'generic_stick_left')
 
-ICON = 64            # square icons: 64x64 with mipmaps down to 8x8
+ICON = 64  # 64x64 with mipmaps down to 8x8
 ICON_MARGIN = 2
-# The modern HUD's button letters, drawn as the GameCube's (main_parts1.blo's ba_a.bti...): a white
-# italic letter with a dark edge, in the game's tint. Kenney's icons cut their letters out of the
-# button, so the letter is the icon's enclosed transparent part.
+# The HUD's letters, like the GameCube's: white italics with a dark edge. Kenney's icons cut the letter out of
+# the button, so it is the enclosed transparent part.
 LETTERS = ('a', 'b', 'x', 'y', 'r', 'z')
 LETTER_SHEAR = 0.2        # the GameCube letters' slant
 LETTER_FACE = 46.0        # the face buttons' letter height in the 64x64 texture

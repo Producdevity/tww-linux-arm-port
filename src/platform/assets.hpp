@@ -4,9 +4,8 @@
 
 namespace tww::platform {
 
-// Reads the game's data arrays from gamedata/sys/main.dol and the RELs, checks each file's SHA-1
-// against the decompilation's, and fills the arrays. Call before the game's main(); throws when
-// the files are missing or another revision.
+// Fills the data arrays that the game's code keeps in main.dol and its RELs. Call before the game's main().
+// Throws when a file is missing or its SHA-1 differs.
 void load_assets(const std::string& gamedata);
 
 }

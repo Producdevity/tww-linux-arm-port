@@ -1,5 +1,4 @@
-// The hooks SwitchWaker's game tree calls. Its run harness and Aurora frame work have nothing to do
-// here, and the hardware paths it replaced for Aurora go back to the console's, which Starlet models.
+// The hooks that SwitchWaker's game tree calls.
 #include "application/host_app.hpp"
 #include "game/player_options.hpp"
 #include "d/dolzel.h" // IWYU pragma: keep
@@ -17,7 +16,7 @@
 
 #include <string.h>
 
-// ---- Options: the console's game ------------------------------------------------------------
+// SwitchWaker's options, off
 
 int pc_qol(PcQol which) {
     switch (which) {
@@ -37,10 +36,7 @@ float pc_aspect_t(void) { return 0.0f; }
 int pc_camera_override(float*, float*) { return 0; }
 int pc_camera_shake(void) { return 1; }
 
-// ---- The right stick's camera directions (player_options.hpp) --------------------------------
-// The free camera (dCamera_c::manualCamera) orbits towards the C stick, so pushing right turns the
-// view left; its tilt already looks up on up. pc_camera_invert_* flip the stick from the console's
-// directions, so a modern horizontal axis is the console's inverted.
+// dCamera_c::manualCamera orbits towards the C stick, so the console's right turns the view left.
 int pc_camera_invert_x(void) { return tww::options::camera_invert_x ? 0 : 1; }
 int pc_camera_invert_y(void) { return tww::options::camera_invert_y ? 1 : 0; }
 // pc_aim_invert_y flips both sticks; the right one follows the camera options, so flip it back.
@@ -57,7 +53,7 @@ int pc_heat_haze_hidden(unsigned short) { return 0; }
 void pc_dynres_3d_begin(void) {}
 void pc_dynres_3d_end(void) {}
 
-// ---- 60 fps interpolation, off: every value is this frame's ---------------------------------
+// SwitchWaker's 60 fps interpolation, off
 
 unsigned char pc_fps60_blur_rate(unsigned char rate, const float m[3][4], float out[3][4]) {
     memcpy(out, m, sizeof(float) * 12);
@@ -86,7 +82,7 @@ void pc_fps60_sky_end(void) {}
 void pc_fps60_view_begin(view_class*) {}
 void pc_fps60_view_end(void) {}
 
-// ---- Frame: one paint per game frame, paced by the VI as on the console ------------------------
+// One paint per game frame, paced by the VI
 
 void pc_frame_begin(void) { tww_gx_arrays_frame_begin(); }
 void pc_frame_end(void) {}
@@ -99,8 +95,7 @@ void pc_perf_begin(int) {}
 void pc_perf_end(int) {}
 void pc_wait_for_tick(unsigned int, unsigned short) {}
 
-// waitForTick's arguments are the game's own pacing: a tick length, or retraces of the 59.94 Hz VI
-// when the tick length is 0 (JFWDisplay::setTickRate / setFrameRate).
+// A tick length, or retraces of the 59.94 Hz VI when it is 0 (JFWDisplay::setTickRate / setFrameRate).
 void tww_report_frame_rate(u32 tick_rate, u16 retraces) {
     unsigned fps = 0;
     if (tick_rate != 0) {
@@ -111,7 +106,7 @@ void tww_report_frame_rate(u32 tick_rate, u16 retraces) {
     if (fps != 0) tww::application::report_target_fps(fps);
 }
 
-// ---- Run harness: milestones, traces and scripted input belong to SwitchWaker's test runs ------
+// SwitchWaker's test harness, unused
 
 void pc_heaps_created(void) {}
 void pc_copydate_loaded(int, const char*) {}
@@ -136,12 +131,11 @@ void pc_gpu_group(const char*) {}
 void pc_gpu_group_packet(const void*) {}
 int pc_gpu_groups_level = 0;
 
-// ---- Hardware paths SwitchWaker replaced for Aurora ------------------------------------------
+// Paths that SwitchWaker replaced for Aurora, back to the console's
 
-// The cloud shadows and mist: drawn into the EFB as on the console.
 void pc_kyr_draw_mist(PcFnRef drawSprites) { drawSprites(); }
 
-// The Picto Box: the EFB is read where the console reads it (Starlet's GXPeekARGB).
+// The Picto Box reads the EFB (Starlet's GXPeekARGB).
 u32 pc_efb_peek_argb(u16 x, u16 y) {
     u32 color = 0;
     GXPeekARGB(x, y, &color);
@@ -149,13 +143,11 @@ u32 pc_efb_peek_argb(u16 x, u16 y) {
 }
 void pc_efb_peek_request(u16, u16, u16, u16, void (*done)()) { done(); }
 
-// The capture's texture copy is in memory once the copy ran (Starlet writes copies the CPU reads).
+// Starlet has already written the copy to memory.
 bool pc_gph_capture_ready(void*, u32, u32, int) { return true; }
 
-// The static material lists of the packets (grass, trees, flowers...) come from main.dol with the
-// texture addresses of the console's memory; their texture is in this executable. The list's
-// image registers (SETIMAGE3, BP 0x94-0x97 and 0xB4-0xB7) are pointed at it, as the console's
-// list names its own copy, before the list runs.
+// The packets' static material lists (grass, trees, flowers) come from main.dol with console texture
+// addresses. Point their image registers (SETIMAGE3, BP 0x94-0x97 and 0xB4-0xB7) at the native texture.
 void mDoLib_loadDLTexImage(const void* dl, u32 size, const void* image) {
     const u32 address = OSCachedToPhysical(image) >> 5;
     u8* p = (u8*)dl;
@@ -196,7 +188,6 @@ void mDoLib_loadDLTexImage(const void* dl, u32 size, const void* image) {
         DCStoreRange((void*)dl, size);
 }
 
-// Testers send log.txt: it names each function the decompilation leaves empty that the game reached.
 extern "C" void tww_empty_function_reached(const char* label) {
     std::fprintf(stderr, "Empty function reached: %s\n", label);
     std::fflush(stderr);

@@ -1,5 +1,4 @@
-/* The SDK's paired-single matrix, vector and quaternion functions. Their console bodies are Gekko
- * assembly; natively they compute what the SDK's C reference versions compute. */
+/* Follows the SDK's C reference versions; the paired-single ones are Gekko assembly. */
 #include <dolphin/mtx/mtx.h>
 #include <dolphin/mtx/mtxvec.h>
 #include <dolphin/mtx/quat.h>

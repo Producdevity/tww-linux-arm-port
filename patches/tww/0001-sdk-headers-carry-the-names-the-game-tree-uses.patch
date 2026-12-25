@@ -66,12 +66,11 @@ diff --git a/include/dolphin/gd/GDBase.h b/include/dolphin/gd/GDBase.h
 index 313a2dc..a544749 100644
 --- a/include/dolphin/gd/GDBase.h
 +++ b/include/dolphin/gd/GDBase.h
-@@ -49,6 +49,13 @@ inline u8* GDGetCurrPointer() {
+@@ -49,6 +49,12 @@ inline u8* GDGetCurrPointer() {
      return __GDCurrentDL->ptr;
  }
  
 +#if TARGET_PC
-+/* SwitchWaker's game tree names the u8* form GDGetCurrPointer2. */
 +inline u8* GDGetCurrPointer2() {
 +    return __GDCurrentDL->ptr;
 +}
@@ -108,7 +107,7 @@ index 49d955c..4ba36ad 100644
  } GXFogAdjTable;
  
 +#if TARGET_PC
-+/* Opaque, as the SDK declares it: Starlet's GX FIFO keeps its own private layout in it. */
++/* Opaque: Starlet keeps its own private layout in it. */
 +typedef struct _GXFifoObj {
 +    u8 pad[128];
 +} GXFifoObj;
@@ -133,7 +132,7 @@ index 1cce777..2497f6f 100644
  void GXInitTexObj(GXTexObj* obj, void* image, u16 width, u16 height, GXTexFmt fmt,
                    GXTexWrapMode wrapS, GXTexWrapMode wrapT, GXBool mipmap);
 +#if TARGET_PC
-+/* The SDK call SwitchWaker's J3DTexture uses. */
++/* For SwitchWaker's J3DTexture. */
 +void GXInitTexObjTlut(GXTexObj* obj, u32 tlut_name);
 +#endif
  void GXInitTexObjCI(GXTexObj* obj, void* image, u16 width, u16 height, GXCITexFmt format,
@@ -155,7 +154,7 @@ index 1655792..23caf8a 100644
      /* 0x2C */ u32 console_type;
      /* 0x30 */ void* arena_lo;
      /* 0x34 */ void* arena_hi;
-@@ -313,18 +317,23 @@ struct GLOBAL_MEMORY {
+@@ -313,18 +317,22 @@ struct GLOBAL_MEMORY {
  #define ASSERTMSG2LINE(line, cond, msg, arg1, arg2) (void)0
  #define ASSERTMSGLINEV(line, cond, ...) (void)0
  
@@ -165,8 +164,7 @@ index 1655792..23caf8a 100644
 -// NOTE(native phase 4, harmless): never compiled (native/check/check_sdk_shadow.sh: the native build reaches Aurora's <dolphin/os.h>, whose OSCachedToPhysical is MEM1-relative; JAudio checks the range with JASystem::Kernel::toPhysical, step 5.2).
 -#define OSCachedToPhysical(caddr) ((u32)((uintptr_t)(caddr)-OS_BASE_CACHED))
 -#define OSUncachedToPhysical(ucaddr) ((u32)((uintptr_t)(ucaddr)-OS_BASE_UNCACHED))
-+/* Game memory sits at the console's addresses on Starlet; the cached and uncached views are the
-+ * same memory. */
++/* Cached and uncached addresses are the same memory here. */
 +#define OSPhysicalToCached(paddr) ((void*)(uintptr_t)((u32)(paddr) + OS_BASE_CACHED))
 +#define OSPhysicalToUncached(paddr) ((void*)(uintptr_t)((u32)(paddr) + OS_BASE_CACHED))
 +#define OSCachedToPhysical(caddr) ((u32)((uintptr_t)(caddr) - OS_BASE_CACHED))
@@ -216,7 +214,7 @@ index 65d05f8..9f060bd 100644
  #endif
  
 +#if TARGET_PC && defined(__cplusplus)
-+/* SwitchWaker's game tree passes the entry point with its real type. */
++/* SwitchWaker passes the entry point with its real type. */
 +inline BOOL OSCreateThread(OSThread* thread, void* (*func)(void*), void* param, void* stack, u32 stackSize,
 +                           OSPriority priority, u16 attr) {
 +    return OSCreateThread(thread, (void*)func, param, stack, stackSize, priority, attr);
@@ -355,7 +353,7 @@ index 952a08d..fa771bf 100644
 -    // Aurora's SDK names: the list is __OSActiveThreadQueue (cos_sdk keeps it) and the link is
 -    // linkActive.
 -    for (r31 = __OSActiveThreadQueue.head; r31; r31 = r31->linkActive.next, id++) {
-+    // Starlet keeps no active-thread list in game memory; the id only prefixes debug output.
++    // Starlet keeps no active-thread list in game memory.
 +    for (r31 = NULL; r31; r31 = r31->active_threads_link.next, id++) {
  #else
      for (r31 = OS_THREAD_QUEUE.head; r31; r31 = r31->active_threads_link.next, id++) {

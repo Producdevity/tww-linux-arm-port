@@ -1,2 +1,2 @@
-/* SwitchWaker's game tree includes this for the THP decoder types the decompilation's thp.h has. */
+/* The decompilation's thp.h has the THP decoder types. */
 #include <dolphin/thp.h>

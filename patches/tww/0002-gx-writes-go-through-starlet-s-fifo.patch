@@ -74,7 +74,7 @@ diff --git a/include/dolphin/gx/GX.h b/include/dolphin/gx/GX.h
 index d7557b8..c74e152 100644
 --- a/include/dolphin/gx/GX.h
 +++ b/include/dolphin/gx/GX.h
-@@ -65,33 +65,53 @@ typedef union {
+@@ -65,33 +65,52 @@ typedef union {
  } PPCWGPipe;
  
  #define GXFIFO_ADDR 0xCC008000
@@ -86,7 +86,6 @@ index d7557b8..c74e152 100644
 +#ifdef __cplusplus
 +extern "C" {
 +#endif
-+/* The write-gather pipe: each store appends its big-endian bytes to Starlet's GX FIFO. */
 +#define GX_PIPE_WRITE(T, v) GX_PIPE_WRITE_##T(v)
 +#define GX_PIPE_WRITE_u8(v) starlet_gx_u8((u8)(v))
 +#define GX_PIPE_WRITE_s8(v) starlet_gx_u8((u8)(s8)(v))
@@ -136,7 +135,7 @@ index d7557b8..c74e152 100644
  
  /**
   * Load immediate values into multiple XF registers
-@@ -104,145 +124,145 @@ volatile PPCWGPipe GXFIFO AT_ADDRESS(GXFIFO_ADDR);
+@@ -104,145 +123,145 @@ volatile PPCWGPipe GXFIFO AT_ADDRESS(GXFIFO_ADDR);
  
  // Direct
  inline void GXCmd1u8(const u8 x) {
@@ -351,13 +350,12 @@ diff --git a/include/dolphin/types.h b/include/dolphin/types.h
 index c52736c..125da81 100644
 --- a/include/dolphin/types.h
 +++ b/include/dolphin/types.h
-@@ -46,6 +46,10 @@ typedef unsigned int uint;
+@@ -46,6 +46,9 @@ typedef unsigned int uint;
  
  #if defined(__MWERKS__)
  #define AT_ADDRESS(addr) : (addr)
 +#elif TARGET_PC
-+/* Fixed-address hardware and low-memory globals are plain zeroed memory, one copy for every unit
-+ * that declares them (C's common symbols). */
++/* One zeroed copy for every unit that declares them. */
 +#define AT_ADDRESS(addr) __attribute__((weak))
  #elif defined(__GNUC__)
  //#define AT_ADDRESS(addr) __attribute__((address((addr))))
@@ -468,14 +466,13 @@ index 385d497..1e78438 100644
  void GFSetArray(GXAttr attr, void* base_ptr, u8 stride) {
      s32 cpAttr;
      if (attr == GX_VA_NBT) {
-@@ -276,6 +245,15 @@ void GFSetArray(GXAttr attr, void* base_ptr, u8 stride) {
+@@ -276,6 +245,14 @@ void GFSetArray(GXAttr attr, void* base_ptr, u8 stride) {
      GFWriteCPCmd(cpAttr + CP_REG_ARRAYBASE_ID, OSCachedToPhysical(base_ptr));
      GFWriteCPCmd(cpAttr + CP_REG_ARRAYSTRIDE_ID, stride);
  }
 +
 +#if TARGET_PC
-+/* SwitchWaker's callers pass the array's size and byte order. A host-order array is registered
-+ * with Starlet's GX for the frame (src/graphics/gx_arrays.cpp). */
++/* A host-order array is registered with Starlet for the frame (src/graphics/gx_arrays.cpp). */
 +void GFSetArraySized(GXAttr attr, void* base_ptr, u32 size, u8 stride, bool le) {
 +    GFSetArray(attr, base_ptr, stride);
 +    if (le)
@@ -773,23 +770,22 @@ diff --git a/src/dolphin/gx/GXInit.c b/src/dolphin/gx/GXInit.c
 index 9a841a5..ad88217 100644
 --- a/src/dolphin/gx/GXInit.c
 +++ b/src/dolphin/gx/GXInit.c
-@@ -59,6 +59,10 @@ static GXVtxAttrFmtList GXDefaultVATList[] = {
+@@ -59,6 +59,9 @@ static GXVtxAttrFmtList GXDefaultVATList[] = {
  static f32 GXDefaultProjData[] = {1.0f, 0.0f, 1.0f, 0.0f, -1.0f, -2.0f, 0.0f};
  
  static inline void EnableWriteGatherPipe(void) {
 +#if TARGET_PC
-+    /* Starlet's FIFO takes the pipe's writes; there is no hardware pipe to point. */
 +    return;
 +#endif
      u32 hid2 = PPCMfhid2();
      PPCMtwpar(OSUncachedToPhysical((void*)GXFIFO_ADDR));
      hid2 |= 0x40000000;
-@@ -80,10 +84,21 @@ GXFifoObj* GXInit(void* base, u32 size) {
+@@ -80,10 +83,21 @@ GXFifoObj* GXInit(void* base, u32 size) {
  
      GXSetMisc(GX_MT_XF_FLUSH, 0);
  
 +#if TARGET_PC
-+    /* Register writes land in plain memory; the command stream carries the state. */
++    /* The command stream carries the state; register writes land in plain memory. */
 +    {
 +        static u32 piRegs[0x40], cpRegs[0x40], peRegs[0x40], memRegs[0x40];
 +        __piReg = piRegs;
@@ -806,7 +802,7 @@ index 9a841a5..ad88217 100644
  
      __GXFifoInit();
  
-@@ -206,13 +221,13 @@ GXFifoObj* GXInit(void* base, u32 size) {
+@@ -206,13 +220,13 @@ GXFifoObj* GXInit(void* base, u32 size) {
  
      SET_REG_FIELD(gx->perfSel, 4, 4, 0);
  
