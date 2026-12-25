@@ -67,6 +67,8 @@ __attribute__((constructor(101))) void report_fatal_signals() { starlet::os::ins
 struct Display {
     SDL_Window* window = nullptr;
     SDL_GLContext gl = nullptr;
+    // With TWW_PRESENT_THREAD, the context that draws the window and swaps on a thread of its own.
+    SDL_GLContext presenter = nullptr;
     Display() {
         if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMECONTROLLER)) throw std::runtime_error(SDL_GetError());
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
@@ -82,14 +84,33 @@ struct Display {
         if (!gl) throw std::runtime_error(SDL_GetError());
         // SDL's default of 0 flips mid-scanout on KMS, so a frame shows torn across a line.
         if (SDL_GL_SetSwapInterval(1) != 0) std::printf("Display: no vsync (%s)\n", SDL_GetError());
+        if (std::getenv("TWW_PRESENT_THREAD") && !std::getenv("TWW_INLINE_GL")) create_presenter();
+    }
+    // The context that owns the window.
+    SDL_GLContext front() const { return presenter ? presenter : gl; }
+
+private:
+    void create_presenter() {
+        SDL_GL_SetAttribute(SDL_GL_SHARE_WITH_CURRENT_CONTEXT, 1);
+        presenter = SDL_GL_CreateContext(window);
+        SDL_GL_SetAttribute(SDL_GL_SHARE_WITH_CURRENT_CONTEXT, 0);
+        if (presenter) SDL_GL_SetSwapInterval(1);
+        // The renderer's context has no window while the presenter holds it.
+        if (presenter && SDL_GL_MakeCurrent(nullptr, gl) != 0) {
+            SDL_GL_DeleteContext(presenter);
+            presenter = nullptr;
+        }
+        if (presenter) std::printf("Display: presentation thread\n");
+        else std::printf("Display: no presentation thread (%s)\n", SDL_GetError());
+        SDL_GL_MakeCurrent(window, gl);
     }
 };
 
 std::atomic<int> drawable_width{0}, drawable_height{0};
 
 // The settings menu and performance overlay (sbc-port-overlay). Its calls are serialized on one
-// mutex: events and the controller sample run on the main thread, frames on the GL thread. Every
-// function compiles to nothing without PORT_HAS_OVERLAY.
+// mutex: events and the controller sample run on the main thread, frames on the thread that swaps.
+// Every function compiles to nothing without PORT_HAS_OVERLAY.
 namespace overlay {
 #ifdef PORT_HAS_OVERLAY
 std::mutex lock;
@@ -140,7 +161,7 @@ bool captured() {
     std::lock_guard<std::mutex> guard(lock);
     return spo_input_captured() != 0;
 }
-// Before every swap, on the thread that owns the context.
+// Before every swap, in the context init() used; its vertex array is not shared.
 void frame(int width, int height) {
     if (!active) return;
     std::lock_guard<std::mutex> guard(lock);
@@ -169,7 +190,7 @@ void save_when_closed() {
         std::printf("Overlay: settings not saved (%d)\n", int(spo_last_error()));
     }
 }
-// On the GL thread, before it releases the context.
+// On the thread that drew the frames, before it releases the context.
 void shutdown() {
     if (!active) return;
     std::lock_guard<std::mutex> guard(lock);
@@ -204,7 +225,7 @@ public:
             p = *end ? end + 1 : end;
         }
     }
-    // Submission thread, context current, before the swap.
+    // The thread that swaps, context current, before the swap.
     void before_swap() {
         ++swaps_;
         for (unsigned i = 0; i < count_; ++i)
@@ -594,7 +615,8 @@ std::string shipped_program_list() {
 // about a second; beside the running game it stalls the GL thread, the GPU thread
 // waiting on it and the game's draw-done waits. Programs missing from every list
 // then build in the background while their draws are skipped.
-void prepare_programs(starlet::gx::GlesRenderer& renderer, SDL_Window* window) {
+void prepare_programs(starlet::gx::GlesRenderer& renderer, const Display& display) {
+    SDL_Window* const window = display.window;
     auto s = renderer.program_builder();
     while (s.running && !s.planned) {
         SDL_Delay(10);
@@ -608,6 +630,7 @@ void prepare_programs(starlet::gx::GlesRenderer& renderer, SDL_Window* window) {
         SDL_GL_GetDrawableSize(window, &width, &height);
         const int bar_width = width * 3 / 4, bar_height = std::max(height / 40, 4);
         const int x = (width - bar_width) / 2, y = (height - bar_height) / 2;
+        SDL_GL_MakeCurrent(window, display.front());
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
         glViewport(0, 0, width, height);
         for (; s.running && !s.lists_done; s = renderer.program_builder()) {
@@ -634,6 +657,7 @@ void prepare_programs(starlet::gx::GlesRenderer& renderer, SDL_Window* window) {
             SDL_GL_SwapWindow(window);
             SDL_Delay(30);
         }
+        SDL_GL_MakeCurrent(window, display.gl);
         std::printf("Prepared %zu shaders in %.1f s (%zu failed)\n", s.built, (SDL_GetTicks() - started) / 1000.0, s.failed);
         std::fflush(stdout);
     }
@@ -703,7 +727,9 @@ int run_checked(int argc, char** argv, int (*guest_main)()) {
     });
     starlet::host::exit_after_quit(std::chrono::milliseconds(500));
     std::printf("GL renderer: %s, %s\n", glGetString(GL_RENDERER), glGetString(GL_VERSION));
+    SDL_GL_MakeCurrent(display.window, display.front());
     overlay::init();
+    SDL_GL_MakeCurrent(display.window, display.gl);
     int width = 0, height = 0;
     SDL_GL_GetDrawableSize(display.window, &width, &height);
     drawable_width = width;
@@ -729,7 +755,7 @@ int run_checked(int argc, char** argv, int (*guest_main)()) {
     // This device's own list first: what its player has already reached.
     limits.direct.program_lists = {shadercache + "/programs.list", shipped_program_list()};
     starlet::gx::GlesRenderer renderer(limits);
-    prepare_programs(renderer, display.window);
+    prepare_programs(renderer, display);
     shared_captures();
     renderer.set_swap([&display] {
         overlay::frame(drawable_width, drawable_height);
@@ -756,13 +782,23 @@ int run_checked(int argc, char** argv, int (*guest_main)()) {
             return;
         }
         renderer.adopt_thread();
+        if (display.presenter)
+            renderer.start_presentation(
+                [&display] {
+                    starlet::os::name_thread("tww-present");
+                    SDL_GL_MakeCurrent(display.window, display.presenter);
+                },
+                [&display] {
+                    overlay::shutdown();
+                    SDL_GL_MakeCurrent(display.window, nullptr);
+                });
         renderer.start_submission([] {},
                                   [&display] {
                                       starlet::os::name_thread("tww-gl");
-                                      SDL_GL_MakeCurrent(display.window, display.gl);
+                                      SDL_GL_MakeCurrent(display.presenter ? nullptr : display.window, display.gl);
                                   },
                                   [&display] {
-                                      overlay::shutdown();
+                                      if (!display.presenter) overlay::shutdown();
                                       SDL_GL_MakeCurrent(display.window, nullptr);
                                   });
     };

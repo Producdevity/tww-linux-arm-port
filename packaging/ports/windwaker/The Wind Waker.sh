@@ -46,6 +46,10 @@ if [ "$CFW_NAME" = AmberELEC ] && grep ',GO-Super Gamepad,' <<< "$sdl_controller
   [ -n "$pm_pad" ] && sdl_controllerconfig="$sdl_controllerconfig"$'\n'"$pm_pad"
 fi
 export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
+
+# A presentation thread gains 14 to 24 % on the Miyoo Flip. On H700 it gains at most 3 % and adds input delay.
+[ "$DEVICE_NAME" = "Miyoo Flip" ] && [ "$CFW_NAME" = spruce ] && export TWW_PRESENT_THREAD=1
+
 $ESUDO chmod +x "$GAMEDIR/windwaker.${DEVICE_ARCH}"
 mkdir -p saves shadercache
 
