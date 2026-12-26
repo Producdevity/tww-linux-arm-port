@@ -44,7 +44,7 @@ are read from the extracted disc at start-up.
 
 ## Build
 
-Requirements: CMake 3.24+, Ninja, Python 3.9+ with PyYAML, Clang and LLD, and an AArch64 sysroot with SDL2
+Requirements: CMake 3.24+, Ninja, Python 3.9+ with PyYAML, `patch`, Clang and LLD, and an AArch64 sysroot with SDL2
 and OpenGL ES 3.1.
 
 ```sh

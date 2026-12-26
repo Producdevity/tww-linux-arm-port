@@ -17,7 +17,7 @@ else()
     COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_SOURCE_DIR}/tools/prepare_tww.py" --output "${TWW_PREPARED}"
     RESULT_VARIABLE prepare_result)
   if(NOT prepare_result EQUAL 0)
-    message(FATAL_ERROR "Could not prepare the game tree (PyYAML is needed: pip install pyyaml)")
+    message(FATAL_ERROR "tools/prepare_tww.py failed, see the error above")
   endif()
   file(GLOB tww_patches CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/patches/tww/*.patch")
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
