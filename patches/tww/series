@@ -9,3 +9,4 @@
 0008-the-movies-read-big-endian-files.patch
 0009-fast-crawling-still-grabs-ledges.patch
 0010-depth-peeks-do-not-wait-for-the-gpu.patch
+0011-negative-texture-lod-bias-keeps-eight-bits.patch

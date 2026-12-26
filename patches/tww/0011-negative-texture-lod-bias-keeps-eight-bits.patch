@@ -1,0 +1,12 @@
+Reason: converting a negative float to u8 is undefined; the console keeps the low 8 bits, ARM keeps all of them and overwrites the rest of the texture mode register.
+--- a/src/JSystem/J3DGraphBase/J3DGD.cpp
++++ b/src/JSystem/J3DGraphBase/J3DGD.cpp
+@@ -352,7 +352,7 @@
+         (magFilter == GX_LINEAR) << 4 |
+         (GX2HWFiltConv[minFilter]) << 5 |
+         (!edgeLOD) << 8 |
+-        ((u8)(lodBias * 32.0f)) << 9 |
++        ((u8)(int)(lodBias * 32.0f)) << 9 |
+         (maxAniso) << 19 |
+         (biasClamp) << 21 |
+         (J3DGDTexMode0Ids[id] << 24));
