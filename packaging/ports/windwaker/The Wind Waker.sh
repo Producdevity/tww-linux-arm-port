@@ -36,7 +36,7 @@ if [ ! -f gamedata/.prepared ]; then
   fi
 fi
 
-# gptokeyb also quits on Guide+Start, and AmberELEC maps Guide to R3 on the R36S. SDL keeps the last mapping.
+# AmberELEC maps Guide to R3 on the R36S. SDL keeps the last mapping.
 if [ "$CFW_NAME" = AmberELEC ] && grep ',GO-Super Gamepad,' <<< "$sdl_controllerconfig" | grep -qv 'rightstick:'; then
   pm_pad=$(grep -m1 ',GO-Super Gamepad,' "$controlfolder/gamecontrollerdb.txt")
   [ -n "$pm_pad" ] && sdl_controllerconfig="$sdl_controllerconfig"$'\n'"$pm_pad"
@@ -49,6 +49,7 @@ export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
 $ESUDO chmod +x "$GAMEDIR/windwaker.${DEVICE_ARCH}"
 mkdir -p saves shadercache
 
+export HOTKEY="${HOTKEY:-back}"
 $GPTOKEYB "windwaker.${DEVICE_ARCH}" &
 pm_platform_helper "$GAMEDIR/windwaker.${DEVICE_ARCH}"
 ./windwaker.${DEVICE_ARCH} gamedata saves shadercache
