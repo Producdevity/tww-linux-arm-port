@@ -1,0 +1,12 @@
+Reason: the same cast as in patch 0011; the sea's bias of -0.9 gave a mode Starlet refuses for the first sea draws.
+--- a/src/dolphin/gx/GXTexture.c
++++ b/src/dolphin/gx/GXTexture.c
+@@ -230,7 +230,7 @@
+         lodBias = 3.99f;
+     }
+ 
+-    GX_SET_REG(internal->texture_filter, (u8)(lodBias * 32.0f), 15, 22);
++    GX_SET_REG(internal->texture_filter, (u8)(int)(lodBias * 32.0f), 15, 22);
+     GX_SET_REG(internal->texture_filter, maxFilter == 1 ? 1 : 0, 27, 27);
+     GX_SET_REG(internal->texture_filter, GX2HWFiltConv[minFilter], 24, 26);
+     GX_SET_REG(internal->texture_filter, doEdgeLOD ? 0 : 1, 23, 23);
