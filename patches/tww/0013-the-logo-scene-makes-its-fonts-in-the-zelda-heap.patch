@@ -1,0 +1,17 @@
+Reason: the game creates its two font objects in whatever heap is current. One start of about 300 had a trimmed resource heap current there, the 152-byte object did not fit and the game stopped.
+--- a/src/d/d_s_logo.cpp
++++ b/src/d/d_s_logo.cpp
+@@ -587,6 +587,13 @@
+     delete l_rubyCommand;
+     delete l_particleCommand;
+ 
++#if TARGET_PC
++    // The font objects go into the current heap. A start was seen with a full resource heap current here.
++    if (JKRGetCurrentHeap() != mDoExt_getZeldaHeap()) {
++        OSReport("logo scene: heap %p was current, not the zelda heap\n", JKRGetCurrentHeap());
++        mDoExt_setCurrentHeap(mDoExt_getZeldaHeap());
++    }
++#endif
+     mDoExt_getMesgFont();
+     mDoExt_getRubyFont();
+ 
