@@ -39,7 +39,6 @@ constexpr u16 kControlCpuInterrupt = 0x2;
 
 class Recording {
 public:
-    // Before the game runs, so the record holds every ARAM transfer.
     Recording() {
         const char* path = std::getenv("TWW_DSP_RECORD");
         if (!path) return;
@@ -59,7 +58,6 @@ public:
     bool active() const { return recorder_.active(); }
     starlet::dsp::Recorder& recorder() { return recorder_; }
 
-    // The boot ROM's handshake and task upload, as in the SDK's __DSP_boot_task.
     void boot(const DSPTaskInfo& task, std::uint32_t hash, u16 control) {
         // Leaving reset, the DSP loads 4 KiB from 0x01000000 into its instruction memory.
         recorder_.main_access(kResetLoad, shadow_.data() + kResetLoad, 0x1000);

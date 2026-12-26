@@ -10,7 +10,6 @@
 namespace {
 
 constexpr f32 button = 40.0f, a_button = 44.0f, inner = 32.0f, letter = 16.0f, rim_letter = 18.0f, label = 22.0f;
-// The X, Y and Z letters sit on their button's lower rim.
 constexpr f32 rim = 13.0f;
 
 // A slot of the GameCube cluster in main_parts1.blo and its new place. The panes scale around its centre; the
@@ -38,13 +37,11 @@ constexpr Place places[] = {
     {'bab', 522, 140, letter, letter},
     {'bax1', 522, 60 + rim, rim_letter, rim_letter},
     {'bay', 482, 100 + rim, rim_letter, rim_letter},
-    // The grey buttons inside X's and Y's dark base.
     {'b001', 522, 60, inner, inner},
     {'b002', 482, 100, inner, inner},
     {'ba0r', 604, 24, 44, 36},
     {'bar1', 604, 24, label, label},
     {'baz', 606, 66, button, button},
-    // A's action below its button, B's left of its button, R's left of the shoulder.
     {'bawp', 584, 136, 80, 24},
     {'bawd', 460, 142, 80, 24},
     {'basv', 542, 24, 80, 24},

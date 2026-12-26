@@ -61,7 +61,6 @@ starlet=$(sed -n 's/^TWW_STARLET_DIR:PATH=//p' "$build/CMakeCache.txt")
 cp "$starlet/LICENSE" "$port/windwaker/licenses/LICENSE.starlet.txt"
 cp "$starlet/third_party/zstd/LICENSE" "$port/windwaker/licenses/LICENSE.zstd.txt"
 
-# PortMaster's zips keep the launcher at the root and the catalogue files in the port folder.
 stage=$(mktemp -d)
 trap 'rm -rf "${stage:?}"' EXIT
 cp "$port/The Wind Waker.sh" "$stage/"

@@ -36,7 +36,6 @@ Texture texture(const GXTexObj* obj) {
 struct Rgba {
     unsigned r, g, b, a;
 };
-// GX_TF_RGBA8: 4x4 tiles, AR pairs then GB pairs.
 Rgba pixel(const Texture& t, unsigned x, unsigned y) {
     const unsigned char* tile = t.data + ((y / 4) * (t.width / 4) + x / 4) * 64;
     const unsigned i = (y % 4) * 4 + x % 4;

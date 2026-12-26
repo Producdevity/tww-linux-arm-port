@@ -9,7 +9,6 @@ extern "C" {
 void tww_gx_host_array(const void* base, unsigned long bytes);
 void tww_gx_arrays_frame_begin(void);
 void tww_gx_set_array(int attr, const void* base, unsigned long bytes, unsigned char stride, int host_order);
-/* Prints the first call of a function that the decompilation leaves empty. */
 void tww_empty_function_reached(const char* label);
 #ifdef __cplusplus
 }
@@ -23,7 +22,6 @@ void tww_empty_function_reached(const char* label);
             tww_empty_function_reached(label); \
         } \
     } while (0)
-/* Aurora's GXSetArray with the array's size and byte order. */
 #define GXSETARRAY(attr, base, bytes, stride, host_order) \
     tww_gx_set_array((attr), (base), (bytes), (stride), (host_order))
 /* J3DShape passes file data only, which is big-endian. */

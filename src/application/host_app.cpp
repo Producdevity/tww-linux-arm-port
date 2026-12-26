@@ -179,7 +179,6 @@ void target_fps(unsigned fps) {
     std::lock_guard<std::mutex> guard(lock);
     if (spo_target_fps_set(fps) == SPO_OK) reported = fps;
 }
-// Only while the menu is closed. A failed save is not retried until the next change.
 void save_when_closed() {
     static bool failed = false;
     if (!active || failed) return;
@@ -224,14 +223,12 @@ public:
             p = *end ? end + 1 : end;
         }
     }
-    // On the thread that swaps, before the swap.
     void before_swap() {
         ++swaps_;
         for (unsigned i = 0; i < count_; ++i)
             if (frames_[i] == swaps_) write(swaps_);
         if (const unsigned long shot = shot_.exchange(0)) write(shot, "tww-shot-");
     }
-    // Any thread. The next presented image becomes tww-shot-ID.ppm.
     void shoot(unsigned long id) { shot_.store(id); }
 
 private:
@@ -329,7 +326,6 @@ public:
             std::printf("controller: %u ms sampled\n", now);
             std::fflush(stdout);
         }
-        // A scripted run keeps a controller connected between presses.
         if (!script_.empty()) state.connected = true;
         for (Press& press : script_) {
             if (press.shot) {
@@ -700,7 +696,6 @@ int run_checked(int argc, char** argv, int (*guest_main)()) {
     tww::platform::check_sdk_layout();
     tww::platform::initialize_memory();
     Display display;
-    // A frontend sends SIGTERM and kills the process soon after.
     starlet::host::install_quit_signals();
     starlet::host::on_quit([] {
         starlet::card::finish_card_writes(std::chrono::milliseconds(400));

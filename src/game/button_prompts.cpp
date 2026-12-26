@@ -73,7 +73,6 @@ Entry entries[max_entries];
 int entry_count = 0, next_reused = 0;
 
 GXTexObj layout_objects[tww::options::button_layout_count - 1][slot_count];
-// The layout the HUD was placed for; the Z letter follows it until the next load.
 int hud_layout = tww::options::gamecube;
 GXTexObj shared_objects[shared_count];
 bool objects_ready = false;
@@ -186,7 +185,6 @@ void put(unsigned char* tiles, unsigned width, unsigned x, unsigned y, Rgba c) {
     t[33] = c.b;
 }
 
-// Bilinear, for a square RGBA8 image of side `size`.
 Rgba sample(const unsigned char* tiles, unsigned size, float u, float v) {
     const float x = u - 0.5f, y = v - 0.5f;
     const int x0 = int(x < 0 ? x - 1 : x), y0 = int(y < 0 ? y - 1 : y);
@@ -230,7 +228,6 @@ const ResTIMG* tww_prompt_camera_hint(const ResTIMG* timg) {
             if (x >= hint_stick_end && index < colours) c = palette_colour(palette_format, be16(palette + 2 * index));
             put(tiles, hint_width, x, y, c);
         }
-    // From the icon's 32x32 mip level.
     const Icon& icon = layout_icons[layout - 1][slot_stick_r_up];
     const unsigned char* level1 = icon.data + icon.width * icon.height * 4;
     const float scale = 32.0f / hint_stick_size;

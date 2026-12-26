@@ -280,7 +280,7 @@ def main():
     def load(name):
         return read_png(os.path.join(args.icons, name + '.png'))
 
-    textures = []  # (symbol, base level)
+    textures = []
     for layout, files in LAYOUTS:
         if len(files) != len(SLOTS):
             sys.exit(f'{layout}: {len(files)} icons for {len(SLOTS)} slots')

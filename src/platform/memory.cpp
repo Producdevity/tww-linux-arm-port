@@ -20,7 +20,6 @@ constexpr std::uintptr_t mem1_base = 0x80000000;
 // Native heaps exceed the console's 24 MiB. The system and archive heaps come first, inside the GX's 64 MiB
 // copy and TLUT window.
 constexpr std::size_t mem1_size = std::size_t{192} << 20;
-// The console's low memory (boot block, OS globals, exception vectors).
 constexpr std::size_t low_memory_size = 0x4000;
 constexpr std::size_t stack_pool_size = std::size_t{96} << 20;
 

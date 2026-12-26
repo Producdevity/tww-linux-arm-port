@@ -2,7 +2,6 @@
 #include <dolphin/gx/GX.h>
 #include <dolphin/os/OS.h>
 
-/* starlet::gx_fifo's GpuSetup::flush_dirty_state. */
 void tww_gx_flush_dirty_state(void) {
     if (gx->dirtyState) {
         __GXSetDirtyState();

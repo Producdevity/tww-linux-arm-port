@@ -20,7 +20,6 @@ unsigned long frame = 0;
 unsigned long epoch = ~0ul;
 }
 
-// At the start of each game frame (pc_frame_begin).
 extern "C" void tww_gx_arrays_frame_begin() { ++frame; }
 
 extern "C" void tww_gx_host_array(const void* base, unsigned long bytes) {

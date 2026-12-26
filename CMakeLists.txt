@@ -8,7 +8,6 @@ add_compile_options("-fmacro-prefix-map=${CMAKE_SOURCE_DIR}/=")
 include(CTest)
 find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
 
-# TWW_GAME_DIR replaces the generated game tree by a working tree.
 set(TWW_GAME_DIR "" CACHE PATH "Use this prepared tree (game/, assets/) instead of preparing the pinned one")
 if(TWW_GAME_DIR)
   set(TWW_PREPARED "${TWW_GAME_DIR}")

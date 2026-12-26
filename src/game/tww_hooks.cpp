@@ -1,4 +1,3 @@
-// The hooks that SwitchWaker's game tree calls.
 #include "application/host_app.hpp"
 #include "game/player_options.hpp"
 #include "d/dolzel.h" // IWYU pragma: keep
@@ -81,8 +80,6 @@ void pc_fps60_sky_begin(void) {}
 void pc_fps60_sky_end(void) {}
 void pc_fps60_view_begin(view_class*) {}
 void pc_fps60_view_end(void) {}
-
-// One paint per game frame, paced by the VI
 
 void pc_frame_begin(void) { tww_gx_arrays_frame_begin(); }
 void pc_frame_end(void) {}
