@@ -43,6 +43,9 @@ if [ "$CFW_NAME" = AmberELEC ] && grep ',GO-Super Gamepad,' <<< "$sdl_controller
 fi
 export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
 
+# KNULLI asks for sound up to 33 ms apart and two buffers hold 32 ms, so this sets three.
+[ "$CFW_NAME" = knulli ] && export PIPEWIRE_ALSA='{ alsa.buffer-bytes = 6144 alsa.period-bytes = 2048 }'
+
 # A presentation thread gains 14 to 24 % on the Miyoo Flip. On H700 it gains at most 3 % and adds input delay.
 [ "$DEVICE_NAME" = "Miyoo Flip" ] && [ "$CFW_NAME" = spruce ] && export TWW_PRESENT_THREAD=1
 
