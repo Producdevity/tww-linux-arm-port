@@ -1,0 +1,30 @@
+Reason: depth peeks waited for the GPU. Starlet answers them from the previous picture once the game marks where each picture ends; the fireflies also waited with GXDrawDone.
+--- a/src/d/actor/d_a_ff.cpp
++++ b/src/d/actor/d_a_ff.cpp
+@@ -46,7 +46,6 @@
+     {
+         i_this->mbNotVisibleZ = 1;
+     } else {
+-        GXDrawDone();
+         GXPeekZ((u16)param_2->x, (u16)param_2->y, &local_28);
+         f32 fVar1 = 0.5f - param_2->z * -1.0f;
+         if (fVar1 < 0.0f) {
+--- a/src/JSystem/JFramework/JFWDisplay.cpp
++++ b/src/JSystem/JFramework/JFWDisplay.cpp
+@@ -266,6 +266,8 @@
+ }
+ 
+ /* 802558CC-80255AB8       .text beginRender__10JFWDisplayFv */
++namespace starlet::gx_fifo { void end_picture(); }
++
+ void JFWDisplay::beginRender() {
+     JUTProcBar::getManager()->wholeLoopEnd();
+     JUTProcBar::getManager()->wholeLoopStart();
+@@ -305,6 +307,7 @@
+             break;
+         }
+     }
++    starlet::gx_fifo::end_picture();
+ 
+     preGX();
+ }
