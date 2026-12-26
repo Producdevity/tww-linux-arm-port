@@ -1,11 +1,18 @@
-# The Legend of Zelda: The Wind Waker
+## Notes
 
-A native port of The Legend of Zelda: The Wind Waker, built from the game's decompilation
-([zeldaret/tww](https://github.com/zeldaret/tww) and [snrubrm/tww](https://github.com/snrubrm/tww), CC0)
-with the native build changes of [SwitchWaker](https://github.com/centollOS/SwitchWaker) (MIT). It runs
-on [Starlet](https://github.com/Producdevity/starlet) (GPL-3.0). Not affiliated with Nintendo.
+Thanks to everyone who worked on the decompilation this port is built on,
+[zeldaret/tww](https://github.com/zeldaret/tww) and [snrubrm's fork](https://github.com/snrubrm/tww)
+(CC0), and to Pulpparty, depende3000 and the contributors of
+[SwitchWaker](https://github.com/centollOS/SwitchWaker) (MIT) for the native build changes. The port runs
+on [Starlet](https://github.com/Producdevity/starlet) (GPL-3.0), reads RVZ images with
+[Zstandard](https://github.com/facebook/zstd) (BSD) and shows [Kenney](https://kenney.nl)'s Input Prompts
+as button icons (CC0).
 
-No game data is included. You need your own copy of The Wind Waker.
+This is an unofficial fan project, not affiliated with Nintendo. Report problems as a
+[GitHub issue](https://github.com/Producdevity/tww-linux-arm-port/issues) and attach `windwaker/log.txt` and
+`windwaker/setup.log` from the run where it happened.
+
+The port needs OpenGL ES 3.1 and glibc 2.30 or newer.
 
 ## Installation
 
@@ -16,6 +23,11 @@ No game data is included. You need your own copy of The Wind Waker.
    `ports/windwaker` at the top of the card. With two cards, PortMaster uses the second one.
 3. Start The Wind Waker from the Ports list. The first launch prepares the game files. This takes a few
    minutes and needs about 1.2 GB of free space. You can delete the disc image afterwards.
+
+## Saves
+
+Saves are `.gci` files in `windwaker/saves/USA/Card A`. Copy the folder to back them up. To move a save to
+or from Dolphin, copy its `.gci` file between this folder and Dolphin's `GC/USA/Card A`.
 
 ## Controls
 
@@ -31,9 +43,11 @@ Buttons follow the Nintendo layout: A is the right face button, B the bottom, X 
 | D-pad | D-pad |
 | Start | Start |
 | Select + Start | Exit |
-| Guide (Menu) | Overlay menu |
+| Menu (Guide) | Settings menu and performance overlay |
 
-The overlay menu's Game tab has:
+## Options
+
+The Game page of the settings menu has:
 
 - **Invert camera X** and **Invert camera Y**: the view follows the right stick, also in first person
   and while aiming. Turn an axis on for the GameCube's direction.
@@ -46,28 +60,11 @@ The overlay menu's Game tab has:
 - **Faster actions**: quicker climbing, crawling, block pushing and grappling hook.
 - **Swift sail**: the boat sails twice as fast, with the wind always behind it.
 
-## Saves
-
-Saves are `.gci` files in `windwaker/saves/USA/Card A`. Copy the folder to back them up. To move a save to
-or from Dolphin, copy its `.gci` file between this folder and Dolphin's `GC/USA/Card A`.
-
 ## Troubleshooting
-
-Include `windwaker/log.txt` (the last launch) and `windwaker/setup.log` (the first-launch setup) when you
-report a problem.
 
 The game can pause for a moment the first time you visit an area, while it builds shaders.
 
-## Requirements
+## Compile
 
-OpenGL ES 3.1 and glibc 2.30 or newer.
-
-## Thanks
-
-- The [zeldaret/tww](https://github.com/zeldaret/tww) decompilation and
-  [snrubrm's fork](https://github.com/snrubrm/tww) (CC0).
-- [SwitchWaker](https://github.com/centollOS/SwitchWaker) by Pulpparty, depende3000 and its contributors
-  (MIT).
-- [Starlet](https://github.com/Producdevity/starlet) (GPL-3.0) and
-  [Zstandard](https://github.com/facebook/zstd) (BSD).
-- [Kenney](https://kenney.nl)'s Input Prompts, the button icons (CC0).
+Source and build instructions:
+[tww-linux-arm-port](https://github.com/Producdevity/tww-linux-arm-port) (GPL-3.0).

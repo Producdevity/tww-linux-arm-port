@@ -3,8 +3,7 @@
 A native Linux AArch64 port of The Legend of Zelda: The Wind Waker for handhelds that run
 [PortMaster](https://portmaster.games). It is built from the GameCube game's decompilation, as
 [SwitchWaker](https://github.com/centollOS/SwitchWaker) prepared it for native builds, and runs on
-[Starlet](https://github.com/Producdevity/starlet), a GameCube and Wii compatibility layer. Not
-affiliated with Nintendo.
+[Starlet](https://github.com/Producdevity/starlet), a GameCube and Wii compatibility layer.
 
 <p align="center"><img src="docs/screenshot.jpg" alt="The Wind Waker running on a handheld" width="480"></p>
 
@@ -12,13 +11,15 @@ No game data is included. You need your own Wind Waker disc (USA, game ID `GZLE0
 GCM, RVZ or WIA image. Installation and controls are in the
 [package README](packaging/ports/windwaker/README.md).
 
+This is an unofficial fan project, not affiliated with Nintendo.
+
 ## Status
 
 Playable. A scripted tour has loaded the game's stages, but there has been little real play beyond
 Outset Island. The [release notes](https://github.com/Producdevity/tww-linux-arm-port/releases) list
 the tested devices and known issues.
 
-## Source layout
+## Layout
 
 - `third_party/switchwaker`: SwitchWaker, pinned. Its `game/` tree is the game's source.
 - `third_party/tww`: the decompilation that tree comes from, pinned. The build reads its configuration
