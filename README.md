@@ -14,9 +14,9 @@ GCM, RVZ or WIA image. Installation and controls are in the
 
 ## Status
 
-Playable, with little testing beyond Outset Island. The
-[release notes](https://github.com/Producdevity/tww-linux-arm-port/releases) list the tested devices and
-known issues.
+Playable. A scripted tour has loaded the game's stages, but there has been little real play beyond
+Outset Island. The [release notes](https://github.com/Producdevity/tww-linux-arm-port/releases) list
+the tested devices and known issues.
 
 ## Source layout
 
