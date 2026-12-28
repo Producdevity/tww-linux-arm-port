@@ -67,5 +67,4 @@ BOOL DVDStopStreamAtEndAsync(DVDCommandBlock*, DVDCBCallback) { return FALSE; }
 BOOL DVDGetStreamPlayAddrAsync(DVDCommandBlock*, DVDCBCallback) { return FALSE; }
 void AISetStreamSampleRate(u32) {}
 void AIResetStreamSampleCount(void) {}
-
 }

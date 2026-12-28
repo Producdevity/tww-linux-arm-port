@@ -5,6 +5,7 @@ Adds the programs of each Starlet program list to OUT (the shipped
 packaging/ports/windwaker/windwaker/programs.list), keeping OUT's order and
 appending new programs in the order the lists recorded them. Lines that do not
 parse (a line cut short when the game exited) are left out."""
+
 import re
 import sys
 

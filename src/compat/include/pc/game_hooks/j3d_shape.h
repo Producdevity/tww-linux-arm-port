@@ -10,10 +10,8 @@ static inline void J3DLoadArrayBasePtr(GXAttr attr, void* data, u32 size) {
 
 static inline u32 J3DVtxArraySize(const J3DVertexData* vtxData, const void* data, const void* modelArray, u32 num,
                                   u32 stride) {
-    if (data == NULL)
-        return 0;
-    if (data == modelArray)
-        return vtxData->getVtxArraySize(data);
+    if (data == NULL) return 0;
+    if (data == modelArray) return vtxData->getVtxArraySize(data);
     return num * stride;
 }
 

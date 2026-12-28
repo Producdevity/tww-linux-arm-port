@@ -65,15 +65,17 @@ struct Display {
     // With TWW_PRESENT_THREAD, the context that draws the window and swaps on its own thread.
     SDL_GLContext presenter = nullptr;
     Display() {
-        if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMECONTROLLER)) throw std::runtime_error(SDL_GetError());
+        if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMECONTROLLER))
+            throw std::runtime_error(SDL_GetError());
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
         // Without a window manager a fullscreen-desktop window keeps its creation size.
         SDL_DisplayMode desktop{};
         if (SDL_GetDesktopDisplayMode(0, &desktop) != 0) desktop.w = desktop.h = 0;
-        window = SDL_CreateWindow("The Legend of Zelda: The Wind Waker", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, desktop.w, desktop.h,
-                                  SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN_DESKTOP);
+        window =
+            SDL_CreateWindow("The Legend of Zelda: The Wind Waker", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
+                             desktop.w, desktop.h, SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN_DESKTOP);
         if (window) gl = SDL_GL_CreateContext(window);
         if (!gl) throw std::runtime_error(SDL_GetError());
         // With SDL's default of 0, KMS flips mid-scanout and tears.
@@ -282,21 +284,37 @@ public:
                 hold = Uint32(std::strtoul(name_end + 1, &end, 10));
                 name_end = end;
             }
-            static const struct { const char* name; std::uint16_t bits; std::int8_t sx, sy, cx, cy; } names[] = {
-                {"A", 0x0100}, {"B", 0x0200}, {"X", 0x0400}, {"Y", 0x0800}, {"START", 0x1000}, {"Z", 0x0010},
-                {"R", 0x0020}, {"L", 0x0040}, {"UP", 0x0008}, {"DOWN", 0x0004}, {"LEFT", 0x0001}, {"RIGHT", 0x0002},
-                {"STICK_UP", 0, 0, 72}, {"STICK_DOWN", 0, 0, -72}, {"STICK_LEFT", 0, -72, 0}, {"STICK_RIGHT", 0, 72, 0},
-                {"C_UP", 0, 0, 0, 0, 59}, {"C_DOWN", 0, 0, 0, 0, -59}, {"C_LEFT", 0, 0, 0, -59, 0}, {"C_RIGHT", 0, 0, 0, 59, 0}};
+            static const struct {
+                const char* name;
+                std::uint16_t bits;
+                std::int8_t sx, sy, cx, cy;
+            } names[] = {{"A", 0x0100},
+                         {"B", 0x0200},
+                         {"X", 0x0400},
+                         {"Y", 0x0800},
+                         {"START", 0x1000},
+                         {"Z", 0x0010},
+                         {"R", 0x0020},
+                         {"L", 0x0040},
+                         {"UP", 0x0008},
+                         {"DOWN", 0x0004},
+                         {"LEFT", 0x0001},
+                         {"RIGHT", 0x0002},
+                         {"STICK_UP", 0, 0, 72},
+                         {"STICK_DOWN", 0, 0, -72},
+                         {"STICK_LEFT", 0, -72, 0},
+                         {"STICK_RIGHT", 0, 72, 0},
+                         {"C_UP", 0, 0, 0, 0, 59},
+                         {"C_DOWN", 0, 0, 0, 0, -59},
+                         {"C_LEFT", 0, 0, 0, -59, 0},
+                         {"C_RIGHT", 0, 0, 0, 59, 0}};
             for (const auto& n : names)
-                if (name == n.name)
-                    script_.push_back({Uint32(seconds * 1000), hold, n.bits, n.sx, n.sy, n.cx, n.cy});
-            if (name == "SHOT")
-                script_.push_back({Uint32(seconds * 1000), 0, 0, 0, 0, 0, 0, true, 0});
+                if (name == n.name) script_.push_back({Uint32(seconds * 1000), hold, n.bits, n.sx, n.sy, n.cx, n.cy});
+            if (name == "SHOT") script_.push_back({Uint32(seconds * 1000), 0, 0, 0, 0, 0, 0, true, 0});
             while (*name_end && *name_end != ',') ++name_end;
             p = *name_end ? name_end + 1 : name_end;
         }
-        if (std::getenv("TWW_PAD_TRACE"))
-            std::printf("controller: %zu scripted presses\n", script_.size());
+        if (std::getenv("TWW_PAD_TRACE")) std::printf("controller: %zu scripted presses\n", script_.size());
         attach_virtual_pad();
     }
     void sample() {
@@ -476,7 +494,8 @@ public:
         const auto ai = starlet::ai::stats();
         std::printf("audio: %us blocks +%llu waits +%llu repeats +%llu waited %llu ms device empty +%llu\n", now / 1000,
                     (unsigned long long)(ai.completions - ai_.completions), (unsigned long long)(ai.waits - ai_.waits),
-                    (unsigned long long)(ai.repeats - ai_.repeats), (unsigned long long)((ai.wait_us - ai_.wait_us) / 1000),
+                    (unsigned long long)(ai.repeats - ai_.repeats),
+                    (unsigned long long)((ai.wait_us - ai_.wait_us) / 1000),
                     (unsigned long long)(ai.output.underruns - ai_.output.underruns));
         std::fflush(stdout);
         ai_ = ai;
@@ -554,13 +573,15 @@ private:
             char* close = std::strrchr(buffer, ')');
             if (!open || !close) continue;
             unsigned long long user = 0, system = 0;
-            if (std::sscanf(close + 2, "%*c %*d %*d %*d %*d %*d %*u %*u %*u %*u %*u %llu %llu", &user, &system) != 2) continue;
+            if (std::sscanf(close + 2, "%*c %*d %*d %*d %*d %*d %*u %*u %*u %*u %*u %llu %llu", &user, &system) != 2)
+                continue;
             out.push_back({std::atol(entry->d_name), std::string(open + 1, close), user + system});
         }
         closedir(dir);
     }
     bool enabled_ = std::getenv("TWW_PERF") != nullptr;
-    Uint32 period_ms_ = enabled_ && std::atoi(std::getenv("TWW_PERF")) > 1 ? Uint32(std::atoi(std::getenv("TWW_PERF"))) * 1000 : 10000;
+    Uint32 period_ms_ =
+        enabled_ && std::atoi(std::getenv("TWW_PERF")) > 1 ? Uint32(std::atoi(std::getenv("TWW_PERF"))) * 1000 : 10000;
     long ticks_per_second_ = sysconf(_SC_CLK_TCK);
     Uint32 last_ = 0;
     unsigned long frames_ = 0;
@@ -638,7 +659,8 @@ void prepare_programs(starlet::gx::GlesRenderer& renderer, const Display& displa
             SDL_Delay(30);
         }
         SDL_GL_MakeCurrent(window, display.gl);
-        std::printf("Prepared %zu shaders in %.1f s (%zu failed)\n", s.built, (SDL_GetTicks() - started) / 1000.0, s.failed);
+        std::printf("Prepared %zu shaders in %.1f s (%zu failed)\n", s.built, (SDL_GetTicks() - started) / 1000.0,
+                    s.failed);
         std::fflush(stdout);
     }
     renderer.build_programs_in_background();
@@ -663,7 +685,8 @@ void start_profiler() {
     starlet::os::start_profiler("TWW");
 }
 void write_profile() {
-    if (std::getenv("TWW_FRAME_TRACE")) starlet::gx_fifo::write_frame_trace((capture_dir() + "/tww-frames.txt").c_str());
+    if (std::getenv("TWW_FRAME_TRACE"))
+        starlet::gx_fifo::write_frame_trace((capture_dir() + "/tww-frames.txt").c_str());
     starlet::os::write_profile(capture_dir().c_str());
 }
 
@@ -813,9 +836,10 @@ int run_checked(int argc, char** argv, int (*guest_main)()) {
     const Uint32 deadline = run_seconds ? SDL_GetTicks() + Uint32(std::atoi(run_seconds)) * 1000 : 0;
     auto summarize = [&renderer] {
         const auto s = renderer.stats().direct;
-        std::printf("Shaders during play: %llu draws skipped while building, %llu linked on the GL thread (longest %llu ms)\n",
-                    (unsigned long long)s.unready_draws, (unsigned long long)s.fallback_links,
-                    (unsigned long long)s.fallback_link_max_ms);
+        std::printf(
+            "Shaders during play: %llu draws skipped while building, %llu linked on the GL thread (longest %llu ms)\n",
+            (unsigned long long)s.unready_draws, (unsigned long long)s.fallback_links,
+            (unsigned long long)s.fallback_link_max_ms);
     };
     while (!game_returned) {
         if (deadline && SDL_TICKS_PASSED(SDL_GetTicks(), deadline)) {

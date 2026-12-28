@@ -159,7 +159,8 @@ int main() {
     const unsigned char* copy = reinterpret_cast<const unsigned char*>(tww_prompt_camera_hint(original));
     if (copy && copy != hint) {
         const Texture t{copy + 0x20, 128, 32, false};
-        check(copy[0] == GX_TF_RGBA8 && copy[8] == 0 && copy[0x1F] == 0x20, "the copy is an RGBA8 texture after its header");
+        check(copy[0] == GX_TF_RGBA8 && copy[8] == 0 && copy[0x1F] == 0x20,
+              "the copy is an RGBA8 texture after its header");
         const Rgba eye = pixel(t, 80, 10), left = pixel(t, 3, 10);
         unsigned stick_texels = 0;
         for (unsigned y = 0; y < 26; ++y)

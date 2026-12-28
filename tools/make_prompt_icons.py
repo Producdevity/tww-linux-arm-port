@@ -2,6 +2,7 @@
 """Converts the Kenney input prompt icons (third_party/kenney-input-prompts, CC0) into the GX
 textures src/game/button_prompts.cpp draws in place of the game's button glyphs: RGBA8 tiles with
 mipmaps, written as a C++ include. --preview also writes the textures as one PNG sheet."""
+
 import argparse
 import math
 import os
@@ -11,60 +12,100 @@ import zlib
 
 # The button that drives each GameCube button in src/application/host_app.cpp, in the order of
 # button_prompts.cpp's Slot.
-SLOTS = ('a', 'b', 'x', 'y', 'l', 'r', 'z', 'start', 'stick_l', 'stick_r', 'stick_r_down', 'stick_r_up')
+SLOTS = ("a", "b", "x", "y", "l", "r", "z", "start", "stick_l", "stick_r", "stick_r_down", "stick_r_up")
 LAYOUTS = (
-    ('xbox', ('xbox_button_color_b', 'xbox_button_color_a', 'xbox_button_color_y', 'xbox_button_color_x',
-              'xbox_lb', 'xbox_rb', 'xbox_rt', 'xbox_button_menu', 'xbox_stick_l', 'xbox_stick_r', 'xbox_stick_r_down',
-              'xbox_stick_r_up')),
-    ('playstation', ('playstation_button_color_circle', 'playstation_button_color_cross',
-                     'playstation_button_color_triangle', 'playstation_button_color_square',
-                     'playstation_trigger_l1', 'playstation_trigger_r1', 'playstation_trigger_r2',
-                     'playstation5_button_options', 'playstation_stick_l', 'playstation_stick_r',
-                     'playstation_stick_r_down', 'playstation_stick_r_up')),
-    ('nintendo', ('switch_button_a', 'switch_button_b', 'switch_button_x', 'switch_button_y', 'switch_button_l',
-                  'switch_button_r', 'switch_button_zr', 'switch_button_plus', 'switch_stick_l', 'switch_stick_r',
-                  'switch_stick_r_down', 'switch_stick_r_up')),
+    (
+        "xbox",
+        (
+            "xbox_button_color_b",
+            "xbox_button_color_a",
+            "xbox_button_color_y",
+            "xbox_button_color_x",
+            "xbox_lb",
+            "xbox_rb",
+            "xbox_rt",
+            "xbox_button_menu",
+            "xbox_stick_l",
+            "xbox_stick_r",
+            "xbox_stick_r_down",
+            "xbox_stick_r_up",
+        ),
+    ),
+    (
+        "playstation",
+        (
+            "playstation_button_color_circle",
+            "playstation_button_color_cross",
+            "playstation_button_color_triangle",
+            "playstation_button_color_square",
+            "playstation_trigger_l1",
+            "playstation_trigger_r1",
+            "playstation_trigger_r2",
+            "playstation5_button_options",
+            "playstation_stick_l",
+            "playstation_stick_r",
+            "playstation_stick_r_down",
+            "playstation_stick_r_up",
+        ),
+    ),
+    (
+        "nintendo",
+        (
+            "switch_button_a",
+            "switch_button_b",
+            "switch_button_x",
+            "switch_button_y",
+            "switch_button_l",
+            "switch_button_r",
+            "switch_button_zr",
+            "switch_button_plus",
+            "switch_stick_l",
+            "switch_stick_r",
+            "switch_stick_r_down",
+            "switch_stick_r_up",
+        ),
+    ),
 )
 # The game turns these, so they carry no letter. The order of button_prompts.cpp's Shared.
-SHARED = ('generic_stick', 'generic_stick_left')
+SHARED = ("generic_stick", "generic_stick_left")
 
 ICON = 64  # 64x64 with mipmaps down to 8x8
 ICON_MARGIN = 2
 # The HUD's letters, like the GameCube's: white italics with a dark edge. Kenney's icons cut the letter out of
 # the button, so it is the enclosed transparent part.
-LETTERS = ('a', 'b', 'x', 'y', 'r', 'z')
-LETTER_SHEAR = 0.2        # the GameCube letters' slant
-LETTER_FACE = 46.0        # the face buttons' letter height in the 64x64 texture
-LETTER_WIDTH = 56.0       # the widest label (RT, R2, ZR)
+LETTERS = ("a", "b", "x", "y", "r", "z")
+LETTER_SHEAR = 0.2  # the GameCube letters' slant
+LETTER_FACE = 46.0  # the face buttons' letter height in the 64x64 texture
+LETTER_WIDTH = 56.0  # the widest label (RT, R2, ZR)
 LETTER_EDGE = 3.0
 LETTER_EDGE_ALPHA = 0.85
 
 
 def read_png(path):
-    data = open(path, 'rb').read()
-    if data[:8] != b'\x89PNG\r\n\x1a\n':
-        raise ValueError(f'{path}: not a PNG')
-    pos, idat, palette, alpha = 8, b'', None, None
+    data = open(path, "rb").read()
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError(f"{path}: not a PNG")
+    pos, idat, palette, alpha = 8, b"", None, None
     while pos < len(data):
-        length, kind = struct.unpack('>I4s', data[pos:pos + 8])
-        body = data[pos + 8:pos + 8 + length]
+        length, kind = struct.unpack(">I4s", data[pos : pos + 8])
+        body = data[pos + 8 : pos + 8 + length]
         pos += 12 + length
-        if kind == b'IHDR':
-            width, height, depth, color, _, _, interlace = struct.unpack('>IIBBBBB', body)
-        elif kind == b'PLTE':
-            palette = [tuple(body[i:i + 3]) for i in range(0, len(body), 3)]
-        elif kind == b'tRNS':
+        if kind == b"IHDR":
+            width, height, depth, color, _, _, interlace = struct.unpack(">IIBBBBB", body)
+        elif kind == b"PLTE":
+            palette = [tuple(body[i : i + 3]) for i in range(0, len(body), 3)]
+        elif kind == b"tRNS":
             alpha = body
-        elif kind == b'IDAT':
+        elif kind == b"IDAT":
             idat += body
     channels = {2: 3, 3: 1, 6: 4}.get(color)
     if depth != 8 or channels is None or interlace:
-        raise ValueError(f'{path}: unsupported PNG (depth {depth}, color type {color}, interlace {interlace})')
+        raise ValueError(f"{path}: unsupported PNG (depth {depth}, color type {color}, interlace {interlace})")
     raw = zlib.decompress(idat)
     stride = width * channels
     rows, previous, pos = [], bytearray(stride), 0
     for _ in range(height):
-        kind, line = raw[pos], bytearray(raw[pos + 1:pos + 1 + stride])
+        kind, line = raw[pos], bytearray(raw[pos + 1 : pos + 1 + stride])
         pos += 1 + stride
         for i in range(stride):
             left = line[i - channels] if i >= channels else 0
@@ -90,10 +131,10 @@ def read_png(path):
                 r, g, b = palette[index]
                 a = alpha[index] if alpha and index < len(alpha) else 255
             elif color == 2:
-                r, g, b = line[3 * x:3 * x + 3]
+                r, g, b = line[3 * x : 3 * x + 3]
                 a = 255
             else:
-                r, g, b, a = line[4 * x:4 * x + 4]
+                r, g, b, a = line[4 * x : 4 * x + 4]
             pixels.append((r * a / 255.0, g * a / 255.0, b * a / 255.0, float(a)))
     return width, height, pixels
 
@@ -162,8 +203,11 @@ def letter(image):
     width, height, pixels = image
     alpha = [p[3] for p in pixels]
     outside = [False] * (width * height)
-    stack = [i for i in range(width * height)
-             if (i % width in (0, width - 1) or i // width in (0, height - 1)) and alpha[i] < 200]
+    stack = [
+        i
+        for i in range(width * height)
+        if (i % width in (0, width - 1) or i // width in (0, height - 1)) and alpha[i] < 200
+    ]
     for i in stack:
         outside[i] = True
     while stack:
@@ -174,8 +218,14 @@ def letter(image):
             if 0 <= nx < width and 0 <= ny < height and not outside[j] and alpha[j] < 200:
                 outside[j] = True
                 stack.append(j)
-    rim = [any(outside[ny * width + nx] for nx in range(max(0, i % width - 1), min(width, i % width + 2))
-               for ny in range(max(0, i // width - 1), min(height, i // width + 2))) for i in range(width * height)]
+    rim = [
+        any(
+            outside[ny * width + nx]
+            for nx in range(max(0, i % width - 1), min(width, i % width + 2))
+            for ny in range(max(0, i // width - 1), min(height, i // width + 2))
+        )
+        for i in range(width * height)
+    ]
     cover = [0.0 if rim[i] else (255 - alpha[i]) / 255 for i in range(width * height)]
     xs = [i % width for i, c in enumerate(cover) if c > 0.1]
     ys = [i // width for i, c in enumerate(cover) if c > 0.1]
@@ -205,8 +255,11 @@ def letter(image):
                     acc += at(u, v) / 16
             body.append(min(1.0, acc))
     reach = math.ceil(LETTER_EDGE)
-    disc = [(dx, dy, max(0.0, min(1.0, LETTER_EDGE + 0.5 - math.hypot(dx, dy))))
-            for dy in range(-reach, reach + 1) for dx in range(-reach, reach + 1)]
+    disc = [
+        (dx, dy, max(0.0, min(1.0, LETTER_EDGE + 0.5 - math.hypot(dx, dy))))
+        for dy in range(-reach, reach + 1)
+        for dx in range(-reach, reach + 1)
+    ]
     out = []
     for ty in range(ICON):
         for tx in range(ICON):
@@ -260,55 +313,63 @@ def mip_chain(image, smallest):
 
 
 def write_png(path, width, height, rows):
-    raw = b''.join(b'\0' + bytes(row) for row in rows)
+    raw = b"".join(b"\0" + bytes(row) for row in rows)
 
     def chunk(kind, body):
-        return struct.pack('>I', len(body)) + kind + body + struct.pack('>I', zlib.crc32(kind + body) & 0xffffffff)
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body) & 0xFFFFFFFF)
 
-    with open(path, 'wb') as f:
-        f.write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', width, height, 8, 6, 0, 0, 0)) +
-                chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b''))
+    with open(path, "wb") as f:
+        f.write(
+            b"\x89PNG\r\n\x1a\n"
+            + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw, 9))
+            + chunk(b"IEND", b"")
+        )
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--icons', required=True, help='the directory of Kenney PNGs')
-    parser.add_argument('--output', required=True, help='the C++ include to write')
-    parser.add_argument('--preview', help='also write the base levels as one PNG sheet')
+    parser.add_argument("--icons", required=True, help="the directory of Kenney PNGs")
+    parser.add_argument("--output", required=True, help="the C++ include to write")
+    parser.add_argument("--preview", help="also write the base levels as one PNG sheet")
     args = parser.parse_args()
 
     def load(name):
-        return read_png(os.path.join(args.icons, name + '.png'))
+        return read_png(os.path.join(args.icons, name + ".png"))
 
     textures = []
     for layout, files in LAYOUTS:
         if len(files) != len(SLOTS):
-            sys.exit(f'{layout}: {len(files)} icons for {len(SLOTS)} slots')
+            sys.exit(f"{layout}: {len(files)} icons for {len(SLOTS)} slots")
         for slot, name in zip(SLOTS, files):
-            textures.append((f'{layout}_{slot}', fit(load(name), ICON, ICON_MARGIN)))
+            textures.append((f"{layout}_{slot}", fit(load(name), ICON, ICON_MARGIN)))
         for slot in LETTERS:
-            textures.append((f'{layout}_letter_{slot}', letter(load(files[SLOTS.index(slot)]))))
+            textures.append((f"{layout}_letter_{slot}", letter(load(files[SLOTS.index(slot)]))))
     for name in SHARED:
         textures.append((name, fit(load(name), ICON, ICON_MARGIN)))
 
-    lines = ['// Generated by tools/make_prompt_icons.py from third_party/kenney-input-prompts (CC0).', '']
+    lines = ["// Generated by tools/make_prompt_icons.py from third_party/kenney-input-prompts (CC0).", ""]
     for symbol, image in textures:
         levels = mip_chain(image, 8)
-        data = b''.join(rgba8_tiles(level) for level in levels)
-        body = ','.join(str(b) for b in data)
-        lines.append(f'alignas(32) const unsigned char {symbol}[] = {{{body}}};')
-        lines.append(f'constexpr Icon {symbol}_icon{{{symbol}, {image[0]}, {image[1]}, {len(levels)}}};')
-    lines.append('')
+        data = b"".join(rgba8_tiles(level) for level in levels)
+        body = ",".join(str(b) for b in data)
+        lines.append(f"alignas(32) const unsigned char {symbol}[] = {{{body}}};")
+        lines.append(f"constexpr Icon {symbol}_icon{{{symbol}, {image[0]}, {image[1]}, {len(levels)}}};")
+    lines.append("")
     rows = []
     for layout, _ in LAYOUTS:
-        rows.append('    {' + ', '.join(f'{layout}_{slot}_icon' for slot in SLOTS + tuple(f'letter_{letter}' for letter in LETTERS)) + '},')
-    lines.append('constexpr Icon layout_icons[][slot_count] = {')
+        rows.append(
+            "    {"
+            + ", ".join(f"{layout}_{slot}_icon" for slot in SLOTS + tuple(f"letter_{letter}" for letter in LETTERS))
+            + "},"
+        )
+    lines.append("constexpr Icon layout_icons[][slot_count] = {")
     lines += rows
-    lines.append('};')
-    lines.append('constexpr Icon shared_icons[] = {' + ', '.join(f'{name}_icon' for name in SHARED) + '};')
+    lines.append("};")
+    lines.append("constexpr Icon shared_icons[] = {" + ", ".join(f"{name}_icon" for name in SHARED) + "};")
     os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
-    with open(args.output, 'w') as f:
-        f.write('\n'.join(lines) + '\n')
+    with open(args.output, "w") as f:
+        f.write("\n".join(lines) + "\n")
 
     if args.preview:
         cell = ICON + 8
@@ -328,5 +389,5 @@ def main():
         write_png(args.preview, sheet_w, sheet_h, sheet)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

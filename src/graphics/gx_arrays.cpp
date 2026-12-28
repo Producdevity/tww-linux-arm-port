@@ -29,7 +29,9 @@ extern "C" void tww_gx_host_array(const void* base, unsigned long bytes) {
         static bool reported = false;
         if (!reported) {
             reported = true;
-            std::fprintf(stderr, "gx: over %zu host-order vertex arrays in one frame; earlier ones read as big-endian\n", capacity);
+            std::fprintf(stderr,
+                         "gx: over %zu host-order vertex arrays in one frame; earlier ones read as big-endian\n",
+                         capacity);
         }
     }
     if (frame != epoch || count == capacity) {
@@ -50,7 +52,8 @@ extern "C" void tww_gx_host_array(const void* base, unsigned long bytes) {
 }
 
 // Starlet already reads indexed XF loads (GX_POS_MTX_ARRAY and up) in host order.
-extern "C" void tww_gx_set_array(int attr, const void* base, unsigned long bytes, unsigned char stride, int host_order) {
+extern "C" void tww_gx_set_array(int attr, const void* base, unsigned long bytes, unsigned char stride,
+                                 int host_order) {
     GXSetArray(GXAttr(attr), const_cast<void*>(base), stride);
     if (host_order && attr < GX_POS_MTX_ARRAY) tww_gx_host_array(base, bytes);
 }

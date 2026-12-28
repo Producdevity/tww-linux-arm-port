@@ -29,7 +29,8 @@ struct Row {
 };
 
 const Row rows[] = {
-#define COS_ASSET_ROW(name, file, arc, section, offset, size, kind, sha) {name, file, arc, section, offset, size, kind, sha},
+#define COS_ASSET_ROW(name, file, arc, section, offset, size, kind, sha)                                               \
+    {name, file, arc, section, offset, size, kind, sha},
 #include "assets/cos_asset_table.inc"
 #undef COS_ASSET_ROW
 };
@@ -54,7 +55,9 @@ State& state() {
     return *s;
 }
 
-std::uint32_t rd32(const std::uint8_t* p) { return std::uint32_t(p[0]) << 24 | std::uint32_t(p[1]) << 16 | std::uint32_t(p[2]) << 8 | p[3]; }
+std::uint32_t rd32(const std::uint8_t* p) {
+    return std::uint32_t(p[0]) << 24 | std::uint32_t(p[1]) << 16 | std::uint32_t(p[2]) << 8 | p[3];
+}
 std::uint16_t rd16(const std::uint8_t* p) { return std::uint16_t(p[0] << 8 | p[1]); }
 
 [[noreturn]] void disc_error(const std::string& what) {
@@ -173,7 +176,8 @@ const std::uint8_t* dol_bytes(const std::vector<std::uint8_t>& dol, std::uint32_
     return nullptr;
 }
 
-const std::uint8_t* rel_bytes(const std::vector<std::uint8_t>& rel, std::uint32_t section, std::uint32_t offset, std::uint32_t size) {
+const std::uint8_t* rel_bytes(const std::vector<std::uint8_t>& rel, std::uint32_t section, std::uint32_t offset,
+                              std::uint32_t size) {
     if (rel.size() < 0x40) return nullptr;
     const std::uint32_t section_count = rd32(rel.data() + 0x0C), info_offset = rd32(rel.data() + 0x10);
     if (section >= section_count || std::uint64_t(info_offset) + 8ull * section_count > rel.size()) return nullptr;
@@ -223,7 +227,8 @@ void load_assets(const std::string& gamedata) {
         const std::uint8_t* source;
         if (r.file[0] == '\0') {
             if (!dol_checked) {
-                if (starlet::disc::sha1_hex(dol.data(), dol.size()) != r.sha1) disc_error("main.dol is not GZLE01 revision 0's");
+                if (starlet::disc::sha1_hex(dol.data(), dol.size()) != r.sha1)
+                    disc_error("main.dol is not GZLE01 revision 0's");
                 dol_checked = true;
             }
             source = dol_bytes(dol, r.offset, r.size);
@@ -231,22 +236,26 @@ void load_assets(const std::string& gamedata) {
             if (!have_current || current_file != r.file || current_arc != r.arc_file) {
                 if (!have_current || current_file != r.file) {
                     const char* name = r.file[0] == '/' ? r.file + 1 : r.file;
-                    if (!read_file(gamedata + "/files/" + name, container)) disc_error(std::string(r.file) + " cannot be read");
+                    if (!read_file(gamedata + "/files/" + name, container))
+                        disc_error(std::string(r.file) + " cannot be read");
                 }
                 if (r.arc_file[0] != '\0') {
-                    if (!rarc_find(container, r.arc_file, rel)) disc_error(std::string(r.file) + " has no " + r.arc_file);
+                    if (!rarc_find(container, r.arc_file, rel))
+                        disc_error(std::string(r.file) + " has no " + r.arc_file);
                 } else {
                     rel = container;
                 }
                 if (starlet::disc::sha1_hex(rel.data(), rel.size()) != r.sha1)
-                    disc_error(std::string(r.file) + (r.arc_file[0] ? ":" : "") + r.arc_file + " is not GZLE01 revision 0's");
+                    disc_error(std::string(r.file) + (r.arc_file[0] ? ":" : "") + r.arc_file +
+                               " is not GZLE01 revision 0's");
                 current_file = r.file;
                 current_arc = r.arc_file;
                 have_current = true;
             }
             source = rel_bytes(rel, r.section, r.offset, r.size);
         }
-        if (!source) disc_error(std::string(r.name) + ": no data at its address in " + (r.file[0] ? r.file : "main.dol"));
+        if (!source)
+            disc_error(std::string(r.name) + ": no data at its address in " + (r.file[0] ? r.file : "main.dol"));
         auto& d = st.data[i];
         d.assign(source, source + r.size);
         if (r.kind == COS_ASSET_F32) {

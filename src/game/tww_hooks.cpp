@@ -155,8 +155,7 @@ void mDoLib_loadDLTexImage(const void* dl, u32 size, const void* image) {
         if (cmd == GX_NOP || cmd == 0x48) {
             p += 1;
         } else if (cmd == GX_LOAD_BP_REG) {
-            if (end - p < 5)
-                break;
+            if (end - p < 5) break;
             const u8 reg = p[1];
             if ((reg >= 0x94 && reg <= 0x97) || (reg >= 0xB4 && reg <= 0xB7)) {
                 const u32 value = ((u32)p[2] << 16) | ((u32)p[3] << 8) | p[4];
@@ -171,8 +170,7 @@ void mDoLib_loadDLTexImage(const void* dl, u32 size, const void* image) {
         } else if (cmd == GX_LOAD_CP_REG) {
             p += 6;
         } else if (cmd == GX_LOAD_XF_REG) {
-            if (end - p < 5)
-                break;
+            if (end - p < 5) break;
             const u32 num = (((u32)p[1] << 8) | p[2]) + 1;
             p += 5 + 4 * num;
         } else if (cmd == 0x20 || cmd == 0x28 || cmd == 0x30 || cmd == 0x38) {
@@ -181,8 +179,7 @@ void mDoLib_loadDLTexImage(const void* dl, u32 size, const void* image) {
             break;
         }
     }
-    if (changed)
-        DCStoreRange((void*)dl, size);
+    if (changed) DCStoreRange((void*)dl, size);
 }
 
 extern "C" void tww_empty_function_reached(const char* label) {

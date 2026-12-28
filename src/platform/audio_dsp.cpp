@@ -66,9 +66,9 @@ public:
         recorder_.mail_out(0x8071FEED, false);
         const std::uint32_t iram = physical(task.iram_mmem_addr);
         const std::uint32_t dram = physical(task.dram_mmem_addr);
-        for (std::uint32_t mail : {0x80F3A001u, iram, 0x80F3A002u, std::uint32_t(task.iram_length), 0x80F3C002u,
-                                   std::uint32_t(task.iram_addr), 0x80F3B002u, dram, 0x80F3D001u,
-                                   std::uint32_t(task.dsp_init_vector)})
+        for (std::uint32_t mail :
+             {0x80F3A001u, iram, 0x80F3A002u, std::uint32_t(task.iram_length), 0x80F3C002u,
+              std::uint32_t(task.iram_addr), 0x80F3B002u, dram, 0x80F3D001u, std::uint32_t(task.dsp_init_vector)})
             recorder_.mail_in(mail);
         recorder_.main_access(iram, fill(iram, task.iram_length, DmaData::table), task.iram_length);
         recorder_.microcode(hash, iram, task.iram_length, u16(task.dsp_init_vector));
@@ -324,5 +324,4 @@ void __DSP_remove_task(DSPTaskInfo*) {}
 
 u16 COSDSPReadControlRegister(void) { return dsp.control(); }
 void COSDSPWriteControlRegister(u16 value) { dsp.write_control(value); }
-
 }

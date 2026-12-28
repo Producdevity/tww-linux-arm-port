@@ -39,9 +39,11 @@ bool registered(const void* base) {
     return on;
 }
 
-}  // namespace
+} // namespace
 
-extern "C" void GXSetArray(GXAttr attr, void* base, u8) { pipe.push_back("array " + std::to_string(attr) + " " + name(base)); }
+extern "C" void GXSetArray(GXAttr attr, void* base, u8) {
+    pipe.push_back("array " + std::to_string(attr) + " " + name(base));
+}
 extern "C" void starlet_gx_host_order_array(const void* base, unsigned long) { pipe.push_back("host " + name(base)); }
 extern "C" void starlet_gx_release_array(const void* base) { pipe.push_back("release " + name(base)); }
 

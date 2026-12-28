@@ -15,8 +15,25 @@ struct Icon {
     unsigned char levels;
 };
 enum Slot {
-    slot_a, slot_b, slot_x, slot_y, slot_l, slot_r, slot_z, slot_start, slot_stick_l, slot_stick_r, slot_stick_r_down,
-    slot_stick_r_up, slot_letter_a, slot_letter_b, slot_letter_x, slot_letter_y, slot_letter_r, slot_letter_z, slot_count
+    slot_a,
+    slot_b,
+    slot_x,
+    slot_y,
+    slot_l,
+    slot_r,
+    slot_z,
+    slot_start,
+    slot_stick_l,
+    slot_stick_r,
+    slot_stick_r_down,
+    slot_stick_r_up,
+    slot_letter_a,
+    slot_letter_b,
+    slot_letter_x,
+    slot_letter_y,
+    slot_letter_r,
+    slot_letter_z,
+    slot_count
 };
 enum Shared { shared_stick, shared_stick_tilt_left, shared_count };
 
@@ -86,7 +103,8 @@ void init_object(GXTexObj& object, const Icon& icon) {
 
 void init_objects() {
     for (int layout = 0; layout < tww::options::button_layout_count - 1; ++layout)
-        for (int slot = 0; slot < slot_count; ++slot) init_object(layout_objects[layout][slot], layout_icons[layout][slot]);
+        for (int slot = 0; slot < slot_count; ++slot)
+            init_object(layout_objects[layout][slot], layout_icons[layout][slot]);
     for (int i = 0; i < shared_count; ++i) init_object(shared_objects[i], shared_icons[i]);
     objects_ready = true;
 }
@@ -159,7 +177,9 @@ struct Rgba {
 };
 
 unsigned be16(const unsigned char* p) { return unsigned(p[0]) << 8 | p[1]; }
-unsigned be32(const unsigned char* p) { return unsigned(p[0]) << 24 | unsigned(p[1]) << 16 | unsigned(p[2]) << 8 | p[3]; }
+unsigned be32(const unsigned char* p) {
+    return unsigned(p[0]) << 24 | unsigned(p[1]) << 16 | unsigned(p[2]) << 8 | p[3];
+}
 
 Rgba palette_colour(unsigned format, unsigned v) {
     const auto c = [](unsigned x) { return static_cast<unsigned char>(x); };
@@ -213,8 +233,8 @@ Rgba sample(const unsigned char* tiles, unsigned size, float u, float v) {
 const ResTIMG* tww_prompt_camera_hint(const ResTIMG* timg) {
     const int layout = tww::options::button_layout;
     const auto* src = reinterpret_cast<const unsigned char*>(timg);
-    if (layout == tww::options::gamecube || !timg || src[0] != GX_TF_C8 || src[8] == 0 ||
-        be16(src + 2) != hint_width || be16(src + 4) != hint_height)
+    if (layout == tww::options::gamecube || !timg || src[0] != GX_TF_C8 || src[8] == 0 || be16(src + 2) != hint_width ||
+        be16(src + 4) != hint_height)
         return timg;
     const unsigned char* indices = src + be32(src + 0x1C);
     const unsigned char* palette = src + be32(src + 0x0C);

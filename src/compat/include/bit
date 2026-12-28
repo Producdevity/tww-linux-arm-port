@@ -7,8 +7,7 @@
 #include_next <bit>
 #else
 namespace std {
-template <class To, class From>
-constexpr To bit_cast(const From& from) noexcept {
+template <class To, class From> constexpr To bit_cast(const From& from) noexcept {
     static_assert(sizeof(To) == sizeof(From) && is_trivially_copyable<To>::value && is_trivially_copyable<From>::value);
     return __builtin_bit_cast(To, from);
 }

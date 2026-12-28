@@ -19,11 +19,11 @@ struct Slot {
     u32 panes[8];
 };
 constexpr Slot slots[] = {
-    {541, 113, 56, 562, 100, a_button, {'cent', 'bawe', 'bat2', 'yum', 'yumk', 'a10', 'a01'}},      // A, east
-    {501, 143, 40, 522, 140, button, {'baat', 'weit', 'witk'}},                                    // B, south
+    {541, 113, 56, 562, 100, a_button, {'cent', 'bawe', 'bat2', 'yum', 'yumk', 'a10', 'a01'}},       // A, east
+    {501, 143, 40, 522, 140, button, {'baat', 'weit', 'witk'}},                                      // B, south
     {590, 116, 46, 522, 60, button, {'ba01', 'xitm', 'xitk', 'blx1', 'blx2', 'blx3', 'x10', 'x01'}}, // X, north
     {537, 64, 46, 482, 100, button, {'ba02', 'yitm', 'yitk', 'bly1', 'bly2', 'bly3', 'y10', 'y01'}}, // Y, west
-    {589, 63, 46, 606, 66, button, {'zitm', 'zitk', 'blz1', 'blz2', 'blz3', 'z10', 'z01'}},        // Z, trigger
+    {589, 63, 46, 606, 66, button, {'zitm', 'zitk', 'blz1', 'blz2', 'blz3', 'z10', 'z01'}},          // Z, trigger
 };
 constexpr u32 counts[] = {'a10', 'a01', 'x10', 'x01', 'y10', 'y01', 'z10', 'z01'};
 
@@ -97,7 +97,8 @@ void tww_hud_layout(J2DScreen* screen) {
     const JGeometry::TBox2<f32> box(button / 2 - label / 2, button / 2 + rim - label / 2, button / 2 + label / 2,
                                     button / 2 + rim + label / 2);
     J2DPicture* z_letter = new J2DPicture('bzlt', box, z_texture, nullptr);
-    const_cast<JSUTree<J2DPane>*>(z->getPaneTree())->appendChild(const_cast<JSUTree<J2DPane>*>(z_letter->getPaneTree()));
+    const_cast<JSUTree<J2DPane>*>(z->getPaneTree())
+        ->appendChild(const_cast<JSUTree<J2DPane>*>(z_letter->getPaneTree()));
     // A pane computes its matrix only once it is in a tree.
     z_letter->move(box.i.x, box.i.y);
 }

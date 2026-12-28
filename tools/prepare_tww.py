@@ -6,6 +6,7 @@ OUTPUT/game        SwitchWaker's game/ (the decompilation with its native fixes)
 OUTPUT/assets      the decompilation's resource index enums (res/) and stub headers for the arrays
                    the game reads from main.dol and the RELs at start-up (no game data)
 """
+
 import argparse
 import hashlib
 import shutil
@@ -71,16 +72,22 @@ def main():
     for part in ("src", "include"):
         shutil.copytree(GAME / part, output / "game" / part, symlinks=True)
     for patch in patches:
-        result = subprocess.run(["patch", "-p1", "-s", "-f", "-N", "-d", str(output / "game"), "-i", str(patch)],
-                                capture_output=True, text=True)
+        result = subprocess.run(
+            ["patch", "-p1", "-s", "-f", "-N", "-d", str(output / "game"), "-i", str(patch)],
+            capture_output=True,
+            text=True,
+        )
         if result.returncode:
             sys.stderr.write(result.stderr)
             raise SystemExit(f"prepare_tww: {patch.name} does not apply")
     subprocess.run([sys.executable, str(MARK), str(output / "game" / "src")], check=True)
     assets = output / "assets"
     shutil.copytree(DECOMP / "assets/GZLE01/res", assets / "res")
-    subprocess.run([sys.executable, str(STUBS), "--decomp", str(DECOMP), "--version", "GZLE01", "--out", str(assets)],
-                   check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(
+        [sys.executable, str(STUBS), "--decomp", str(DECOMP), "--version", "GZLE01", "--out", str(assets)],
+        check=True,
+        stdout=subprocess.DEVNULL,
+    )
     marker.write_text(stamp)
     return 0
 

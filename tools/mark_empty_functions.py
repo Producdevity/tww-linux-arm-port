@@ -7,6 +7,7 @@ destructor (the compiler emits their member and base calls). The address comment
 gives its size in the original executable: 4 bytes is a lone blr, empty there too, and is skipped.
 Functions without that comment are marked.
 """
+
 import re
 import sys
 from pathlib import Path
@@ -20,7 +21,7 @@ KEYWORDS = {"if", "for", "while", "switch", "catch", "return", "sizeof", "define
 def signature(text, start):
     line_start = text.rfind("\n", 0, start) + 1
     begin = max(text.rfind(";", 0, line_start), text.rfind("}", 0, line_start), text.rfind("*/", 0, line_start) + 1)
-    return begin, " ".join(text[begin + 1:start + 1].split())
+    return begin, " ".join(text[begin + 1 : start + 1].split())
 
 
 def candidates(text):
@@ -35,7 +36,7 @@ def candidates(text):
         parts = name.split("::")
         if "~" in name or (len(parts) >= 2 and parts[-1] == parts[-2]):
             continue
-        addresses = list(ADDRESS.finditer(text[max(0, begin - 300):begin + 2]))
+        addresses = list(ADDRESS.finditer(text[max(0, begin - 300) : begin + 2]))
         if addresses and int(addresses[-1].group(2), 16) - int(addresses[-1].group(1), 16) == 4:
             continue
         yield m, name
@@ -53,7 +54,7 @@ def main():
             line = text.count("\n", 0, m.start()) + 1
             label = f"{path.relative_to(root)}:{line} {name}".replace("\\", "/").replace('"', "")
             brace = text.index("{", m.start())
-            text = text[:brace + 1] + f' TWW_EMPTY_FUNCTION("{label}"); ' + text[brace + 1:]
+            text = text[: brace + 1] + f' TWW_EMPTY_FUNCTION("{label}"); ' + text[brace + 1 :]
             marked += 1
         path.write_text(text, errors="surrogateescape")
     print(f"mark_empty_functions: {marked} empty bodies report their first call")

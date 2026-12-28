@@ -11,7 +11,7 @@ fail() {
     exit 1
 }
 
-[ -x ./windwaker-setup ] || chmod +x ./windwaker-setup 2>/dev/null
+[ -x ./windwaker-setup ] || chmod +x ./windwaker-setup 2> /dev/null
 [ -x ./windwaker-setup ] || fail 'windwaker-setup is missing. Reinstall the port.'
 mkdir -p gamefiles
 echo 'Preparing The Wind Waker from your disc image.'

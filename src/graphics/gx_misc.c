@@ -10,8 +10,7 @@ void tww_gx_flush_dirty_state(void) {
 
 void GXSetMisc(GXMiscToken token, u32 val) {
     switch (token) {
-    case GX_MT_NULL:
-        break;
+    case GX_MT_NULL: break;
     case GX_MT_XF_FLUSH:
         gx->vNum = val;
         gx->vNumNot = !gx->vNum;
@@ -20,9 +19,7 @@ void GXSetMisc(GXMiscToken token, u32 val) {
             gx->dirtyState |= GX_DIRTY_VCD;
         }
         break;
-    case GX_MT_DL_SAVE_CONTEXT:
-        gx->dlSaveContext = (val != 0);
-        break;
+    case GX_MT_DL_SAVE_CONTEXT: gx->dlSaveContext = (val != 0); break;
     }
 }
 

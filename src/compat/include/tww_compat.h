@@ -14,15 +14,15 @@ void tww_empty_function_reached(const char* label);
 }
 #endif
 /* Inserted by tools/mark_empty_functions.py. */
-#define TWW_EMPTY_FUNCTION(label) \
-    do { \
-        static int tww_reached_; \
-        if (__builtin_expect(!tww_reached_, 0)) { \
-            tww_reached_ = 1; \
-            tww_empty_function_reached(label); \
-        } \
+#define TWW_EMPTY_FUNCTION(label)                                                                                      \
+    do {                                                                                                               \
+        static int tww_reached_;                                                                                       \
+        if (__builtin_expect(!tww_reached_, 0)) {                                                                      \
+            tww_reached_ = 1;                                                                                          \
+            tww_empty_function_reached(label);                                                                         \
+        }                                                                                                              \
     } while (0)
-#define GXSETARRAY(attr, base, bytes, stride, host_order) \
+#define GXSETARRAY(attr, base, bytes, stride, host_order)                                                              \
     tww_gx_set_array((attr), (base), (bytes), (stride), (host_order))
 /* J3DShape passes file data only, which is big-endian. */
 #define GDSetArraySized(attr, base, bytes, stride, host_order) GDSetArray((attr), (base), (stride))

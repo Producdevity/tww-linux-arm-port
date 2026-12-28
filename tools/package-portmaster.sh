@@ -30,11 +30,17 @@ grep -q '^TWW_PROFILE_USE:FILEPATH=.' "$build/CMakeCache.txt" || zip_name=windwa
 port="$out/windwaker"
 
 for binary in windwaker windwaker-setup; do
-    [ -f "$build/$binary" ] || { echo "missing $build/$binary; build the windwaker and windwaker-setup targets" >&2; exit 1; }
+    [ -f "$build/$binary" ] || {
+        echo "missing $build/$binary; build the windwaker and windwaker-setup targets" >&2
+        exit 1
+    }
 done
 # The images are captures of the game and stay out of the repository.
 for image in screenshot.jpg cover.jpg; do
-    [ -f "$root/packaging/ports/windwaker/$image" ] || { echo "missing packaging/ports/windwaker/$image (640x480 JPEG from a device capture)" >&2; exit 1; }
+    [ -f "$root/packaging/ports/windwaker/$image" ] || {
+        echo "missing packaging/ports/windwaker/$image (640x480 JPEG from a device capture)" >&2
+        exit 1
+    }
 done
 
 rm -rf "${port:?}" "${out:?}/windwaker.zip" "${out:?}/windwaker-no-pgo.zip"
@@ -46,7 +52,10 @@ chmod 644 "$port/The Wind Waker.sh" "$port/windwaker/windwaker-prepare"
 "$strip" -o "$port/windwaker/windwaker-setup" "$build/windwaker-setup"
 cp "$root/tools/assets/GZLE01-gamedata.sha1" "$port/windwaker/windwaker-gamedata.sha1"
 sed -n 's/^extern const char tww_port_version\[\] = "\(.*\)";$/\1/p' "$build/tww_version.cpp" > "$port/windwaker/VERSION"
-[ -s "$port/windwaker/VERSION" ] || { echo "no version in $build/tww_version.cpp" >&2; exit 1; }
+[ -s "$port/windwaker/VERSION" ] || {
+    echo "no version in $build/tww_version.cpp" >&2
+    exit 1
+}
 [ -z "${PROGRAM_LIST:-}" ] || cp "$PROGRAM_LIST" "$port/windwaker/programs.list"
 mkdir "$port/windwaker/gamefiles" "$port/windwaker/licenses"
 cp "$root/tools/assets/gamefiles-README.txt" "$port/windwaker/gamefiles/README.txt"
@@ -57,7 +66,10 @@ cp "$root/third_party/sbc-port-overlay/LICENSE" "$port/windwaker/licenses/LICENS
 cp "$root/third_party/sbc-port-overlay/vendor/spleen/LICENSE" "$port/windwaker/licenses/LICENSE.spleen.txt"
 cp "$root/third_party/kenney-input-prompts/License.txt" "$port/windwaker/licenses/LICENSE.kenney-input-prompts.txt"
 starlet=$(sed -n 's/^TWW_STARLET_DIR:PATH=//p' "$build/CMakeCache.txt")
-[ -f "$starlet/LICENSE" ] || { echo "no Starlet LICENSE in $starlet" >&2; exit 1; }
+[ -f "$starlet/LICENSE" ] || {
+    echo "no Starlet LICENSE in $starlet" >&2
+    exit 1
+}
 cp "$starlet/LICENSE" "$port/windwaker/licenses/LICENSE.starlet.txt"
 cp "$starlet/third_party/zstd/LICENSE" "$port/windwaker/licenses/LICENSE.zstd.txt"
 
