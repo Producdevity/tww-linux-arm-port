@@ -215,9 +215,9 @@ def letter(image):
                 x, y = tx + dx, ty + dy
                 if w > 0 and 0 <= x < ICON and 0 <= y < ICON:
                     edge = max(edge, body[y * ICON + x] * w)
-            l = body[ty * ICON + tx]
-            a = l + (1 - l) * edge * LETTER_EDGE_ALPHA
-            out.append((255 * l, 255 * l, 255 * l, 255 * a))
+            fill = body[ty * ICON + tx]
+            a = fill + (1 - fill) * edge * LETTER_EDGE_ALPHA
+            out.append((255 * fill, 255 * fill, 255 * fill, 255 * a))
     return ICON, ICON, out
 
 
@@ -245,9 +245,9 @@ def rgba8_tiles(image):
     for ty in range(0, height, 4):
         for tx in range(0, width, 4):
             block = [straight(pixels[(ty + j) * width + tx + i]) for j in range(4) for i in range(4)]
-            for r, g, b, a in block:
+            for r, _, _, a in block:
                 out += bytes((a, r))
-            for r, g, b, a in block:
+            for _, g, b, _ in block:
                 out += bytes((g, b))
     return bytes(out)
 
@@ -301,7 +301,7 @@ def main():
     lines.append('')
     rows = []
     for layout, _ in LAYOUTS:
-        rows.append('    {' + ', '.join(f'{layout}_{slot}_icon' for slot in SLOTS + tuple(f'letter_{l}' for l in LETTERS)) + '},')
+        rows.append('    {' + ', '.join(f'{layout}_{slot}_icon' for slot in SLOTS + tuple(f'letter_{letter}' for letter in LETTERS)) + '},')
     lines.append('constexpr Icon layout_icons[][slot_count] = {')
     lines += rows
     lines.append('};')

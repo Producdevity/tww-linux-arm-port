@@ -55,6 +55,6 @@ mkdir -p saves shadercache
 export HOTKEY="${HOTKEY:-back}"
 $GPTOKEYB "windwaker.${DEVICE_ARCH}" &
 pm_platform_helper "$GAMEDIR/windwaker.${DEVICE_ARCH}"
-./windwaker.${DEVICE_ARCH} gamedata saves shadercache
+"./windwaker.${DEVICE_ARCH}" gamedata saves shadercache
 
 pm_finish
