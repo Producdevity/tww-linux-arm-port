@@ -371,6 +371,7 @@ public:
         starlet::pad::publish(0, state);
         for (unsigned channel = 1; channel < 4; ++channel) starlet::pad::publish(channel, {});
     }
+    void motor(unsigned slot, bool on) { pads_.motor(slot, on); }
 
 private:
     // TWW_VIRTUAL_PAD attaches an SDL joystick laid out like the handhelds'. It becomes a controller only
@@ -823,6 +824,8 @@ int run_checked(int argc, char** argv, int (*guest_main)()) {
     AudioStats audio_stats;
     PerfStats perf_stats;
     Controller controller;
+    static Controller* const motors = &controller;
+    starlet::pad::set_motor_hook([](unsigned channel, bool on) { motors->motor(channel, on); });
     controller.sample();
     std::atomic<bool> game_returned{false};
     std::thread guest([&] {
