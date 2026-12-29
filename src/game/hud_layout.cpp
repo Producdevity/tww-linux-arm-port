@@ -1,5 +1,5 @@
-// Places the HUD's buttons as on the handheld: A east, B south, X north, Y west, Z a trigger, R the right
-// shoulder. Runs before dMeter_screenDataSet records the panes, so the meter's animations keep working.
+// Places the HUD's buttons as on the handheld, before dMeter_screenDataSet records the panes, so the meter's
+// animations keep working.
 #include "d/dolzel.h" // IWYU pragma: keep
 #include "JSystem/J2DGraph/J2DPicture.h"
 #include "JSystem/J2DGraph/J2DScreen.h"

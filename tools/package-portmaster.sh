@@ -35,7 +35,6 @@ for binary in windwaker windwaker-setup; do
         exit 1
     }
 done
-# The images are captures of the game and stay out of the repository.
 for image in screenshot.jpg cover.jpg; do
     [ -f "$root/packaging/ports/windwaker/$image" ] || {
         echo "missing packaging/ports/windwaker/$image (640x480 JPEG from a device capture)" >&2

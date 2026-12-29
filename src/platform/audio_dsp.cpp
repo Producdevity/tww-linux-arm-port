@@ -132,8 +132,7 @@ public:
         // DMA between the mails that bound it.
         options.render_inline = Recording::instance().active();
         if (const char* stats = std::getenv("TWW_AUDIO_DSP_STATS")) options.verbosity = std::atoi(stats);
-        // Queued AI interrupts after a long stall would fill JAudio's 16-entry queue and drop the DSP's frame
-        // message.
+        // After a long stall, queued AI interrupts would fill JAudio's 16-entry queue and drop the DSP's frame message.
         starlet::ai::latch_interrupts(true);
         if (Recording::instance().active()) Recording::instance().boot(*task, hash, control_);
         model_ = starlet::dsp::create_microcode(hash, *this, options);

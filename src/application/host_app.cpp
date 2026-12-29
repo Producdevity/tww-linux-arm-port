@@ -103,8 +103,7 @@ private:
 
 std::atomic<int> drawable_width{0}, drawable_height{0};
 
-// No-ops without PORT_HAS_OVERLAY. The mutex serialises the main thread's calls and the swapping thread's
-// frames.
+// The mutex serialises the main thread's calls and the swapping thread's frames.
 namespace overlay {
 #ifdef PORT_HAS_OVERLAY
 std::mutex lock;
@@ -334,8 +333,7 @@ public:
             state.trigger_left = pad.trigger_left;
             state.trigger_right = pad.trigger_right;
         }
-        // TWW_PRESS_FRAMES: times count presented frames at 30 fps, so a script does not depend on the host's
-        // speed.
+        // TWW_PRESS_FRAMES: times count presented frames at 30 fps, so a script does not depend on the host's speed.
         static const bool frame_clock = std::getenv("TWW_PRESS_FRAMES") != nullptr;
         const Uint32 now = frame_clock ? Uint32(presented_frames.load() * 1000 / 30) : SDL_GetTicks() - start_;
         static const bool trace = std::getenv("TWW_PAD_TRACE") != nullptr;
@@ -508,8 +506,7 @@ private:
     starlet::ai::Stats ai_{};
 };
 
-// TWW_PERF[=N] prints the frame rate, the CPU time per frame of each busy thread and the RSS every N s, 10 by
-// default.
+// TWW_PERF[=N] prints the frame rate, each busy thread's CPU time per frame and the RSS every N s (10).
 class PerfStats {
 public:
     void sample() {
