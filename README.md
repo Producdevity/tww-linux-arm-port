@@ -15,9 +15,10 @@ This is an unofficial fan project, not affiliated with Nintendo.
 
 ## Status
 
-Playable. A scripted tour has loaded the game's stages, but there has been little real play beyond
-Outset Island. The [release notes](https://github.com/Producdevity/tww-linux-arm-port/releases) list
-the tested devices and known issues.
+Playable. A scripted tour on two handhelds loaded the islands, dungeons and houses a player can reach
+and moved around in nearly all of them. The story has not been played from start to finish. The
+[release notes](https://github.com/Producdevity/tww-linux-arm-port/releases) list the tested devices
+and known issues.
 
 ## Layout
 
